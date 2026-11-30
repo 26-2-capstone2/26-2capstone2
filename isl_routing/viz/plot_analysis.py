@@ -15,7 +15,7 @@ def plot_analysis(Rs, P, pngPath):
     use_korean_font(C)
     lineStyles = ['-', '--', ':', '-.']   # 선이 겹쳐도 구분되도록 실행마다 선 모양도 다르게
     nRun = len(Rs)
-    labels = [f'{ROUTE_LABELS[R.routeName][0]} (ε = {R.epsilon:.1f})' for R in Rs]
+    labels = [f'{ROUTE_LABELS[R.routeName]} (ε = {R.epsilon:.1f})' for R in Rs]
 
     # 1줄: 지연 분포, 시간별 도착률/지연, 홉 수 / 2줄: 실행별 링크 사용량 지도 (최대 4개) / 3줄: 선택 유형, 손실 원인
     fig = plt.figure(figsize=(17, 12.5), constrained_layout=True)

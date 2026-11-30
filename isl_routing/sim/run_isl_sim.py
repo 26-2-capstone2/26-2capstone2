@@ -18,7 +18,7 @@ from sim.node_log import NodeLog
 #   ROUTE_LABELS: 그래프/애니메이션에 쓰는 이름 (첫 글자 = 짧은 이름, plot_analysis가 [0]으로 씀)
 #   강화학습 라우터를 추가할 때는 아래 두 표에 한 줄씩 넣으면 됨 (입출력은 route_B와 같게)
 ROUTE_FUNCS = {'routeA': route_A, 'routeB': route_B, 'routeC': route_C}
-ROUTE_LABELS = {'routeA': 'A 정적 최단 경로', 'routeB': 'B DRA', 'routeC': 'C 강화학습'}
+ROUTE_LABELS = {'routeA': 'A 정적 최단 경로', 'routeB': 'DRA', 'routeC': 'RL(DDQN)'}   # 그림에 쓰는 이름 (11/28)
 
 
 
