@@ -14,16 +14,18 @@ def config_rl(P):
     RL = SimpleNamespace()
 
     # ---- 관측 벡터 (rl_state.py) ----
-    RL.stateMode = 'coarse'                # 15개 (7차 기준): 큐 3단계 4 + 30 step 전 이웃 부하 4 + 링크 유무 4 + 남은 거리 2 + 남은 기한 1
+    RL.stateMode = os.environ.get('RL_STATE_MODE', 'coarse')   # 15개 (7차 기준): 큐 3단계 4 + 30 step 전 이웃 부하 4 + 링크 유무 4 + 남은 거리 2 + 남은 기한 1
+                                           # 'coarseBack' 19개: coarse + 들어온 방향 4 (11/30 섞기 실험, noBack 마스크와 겹쳐 12/1 기본에서 뺌)
+                                           # 환경 변수 RL_STATE_MODE로 바꿈 (모델 입력 크기가 달라 학습, 적응, 평가 모두 같은 값이어야 함)
                                            # 그 밖의 값 (이전 실험용, 코드로만 바꿈): 'full' 24개, 'noTrend' 16개
-    RL.obsDim = {'full': 24, 'noTrend': 16, 'coarse': 15}[RL.stateMode]
+    RL.obsDim = {'full': 24, 'noTrend': 16, 'coarse': 15, 'coarseBack': 19}[RL.stateMode]
     RL.qLevelLow = 0.5 * P.queueMax        # coarse 큐 3단계: 100개 미만 여유 0, 100~150개 보통 0.5, 150개 이상 혼잡 1
     RL.qLevelHigh = 0.75 * P.queueMax
     RL.nbrDelay = 30                       # coarse 이웃 부하: 30 step 전 값
                                            # full 24개: 큐 4 + 이웃 부하 4 + 큐 증가 속도 4 + 최근 큐 넘침 4 + 링크 유무 4 + 남은 거리 2 + 남은 기한 1 + 남은 TTL 1
     RL.numActions = 4                      # 행동 4개 : 상, 하, 좌, 우
-    RL.maskMode = os.environ.get('RL_MASK_MODE', 'link')     # 'link': 없는 방향만 막음 (11/28 실험 기준)
-                                           # 'noBack': 없는 방향 + 방금 온 위성 쪽을 막음 (두 위성 사이 왕복 차단, 11/27 밤 10x10 학습)
+    RL.maskMode = os.environ.get('RL_MASK_MODE', 'noBack')   # 'noBack': 없는 방향 + 방금 온 위성 쪽을 막음 (두 위성 사이 왕복 차단, 12/1 결정 기본값)
+                                           # 'link': 없는 방향만 막음 (11/28 실험, 11/30 섞기 실험)
                                            # 환경 변수 RL_MASK_MODE로 바꿈 (모델에 마스크가 저장되지 않아 학습, 적응, 평가 모두 같은 값으로 실행해야 함)
                                            # 'link': 없는 방향만 막음 (11/26 6x11 모델까지)
                                            # 'full': 예전 방식, 꽉 찬 큐와 기한 안에 못 가는 방향도 막음 (비교용)
@@ -40,12 +42,13 @@ def config_rl(P):
     # ---- 보상 (rl_reward.py) ----
     RL.rewardHopScale = P.deadline         # 홉 보상 = -(링크 지연 + 큐 길이 ÷ 링크 용량) ÷ 측정 흐름 기한 (6x6: 70)
     RL.rewardHopQueue = False              # 홉 보상 = -링크 지연 ÷ 기한 (큐 항목 없음, 7차 기준). True면 이전처럼 큐 항목 포함
-    RL.rewardOnTime = 0.5                  # 기한 내 도착 (끝)
-    RL.rewardSingleLoss = -0.1            # 단발 손실 (1~2개): 오버플로, 기한 초과, TTL 만료 (끝)
+    # 12/1 결정: 11/30 보상 v2의 값만 씀, 거리 기반 보상과 왕복 벌점은 뺌 (7차는 도착 +0.5, 단발 -0.1, 연속 -0.2부터 0.1씩 최대 -1.0)
+    RL.rewardOnTime = 1.0                  # 기한 내 도착 (끝)
+    RL.rewardSingleLoss = -0.3            # 단발 손실 (1~2개): 오버플로, 기한 초과, TTL 만료 (끝)
     RL.burstEnabled = True                 # False면 연속 손실도 단발 손실과 같은 보상 (대조 실험)
-    RL.burstBase = 0.2                     # 연속 손실 (3개 이상) k번째 패킷: -min(1.0, 0.2 + 0.1 x max(0, k - 3))
-    RL.burstStep = 0.1                     #   구간 전체(처음 2개 포함)에 단발 손실 대신 적용
-    RL.burstMax = 1.0
+    RL.burstBase = 0.4                     # 연속 손실 (3개 이상) k번째 패킷: -min(2.0, 0.4 + 0.2 x max(0, k - 3))
+    RL.burstStep = 0.2                     #   구간 전체(처음 2개 포함)에 단발 손실 대신 적용
+    RL.burstMax = 2.0
                                            # 11/26: 보상은 11/7(7차) 그대로. 이리듐 때 넣은 위험 링크 벌점, 연속 손실 시작 벌점, 패킷당 고정 벌점은 뺌
 
     # ---- 신경망 (rl_agent.py) ----
@@ -55,6 +58,8 @@ def config_rl(P):
     RL.refHops = 15
     hopScale = P.maxFlowHops / RL.refHops
     RL.gamma = 0.95 ** (1 / hopScale)      # 할인율 γ: 출발점에서 보이는 도착 보상 0.95^15 = 0.46이 망 크기와 상관없이 같게 (6x11 0.95, 36x36 0.989)
+    if os.environ.get('RL_GAMMA'):         # 고정 γ (11/30 여러 격자 섞기 실험용, 기본은 위 비례값)
+        RL.gamma = float(os.environ['RL_GAMMA'])
     RL.doubleDQN = True                    # Double DQN
 
     # ---- 리플레이 버퍼, 학습 ----

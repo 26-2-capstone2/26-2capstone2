@@ -15,6 +15,8 @@
 #
 # RL.stateMode = 'coarse'면 15개: 큐 3단계(0, 0.5, 1) 4 + 30 step 전 이웃 부하 4 + 링크 유무 4 + 남은 거리 2 + 남은 기한 1
 # RL.stateMode = 'noTrend'면 8~15번을 빼고 16개 (큐 길이, 이웃 부하, 링크 유무, 거리, 기한, TTL)
+# RL.stateMode = 'coarseBack'이면 19개: coarse 15개 + 들어온 방향 4 (상하좌우 중 직전 위성 쪽만 1, 막 생성이면 모두 0, 11/29)
+#   행동 마스크 없이 왕복(두 위성 사이를 오가다 TTL 만료)을 학습으로 피하게 하려는 정보
 #
 # 링크 점유율 L은 큐 길이와 이웃 부하로 계산되는 중복 정보라 관측에서 제외
 
@@ -57,7 +59,7 @@ def dist_feature(d, RL):
     return float(np.clip(d / RL.normDist, -1.0, 1.0))
 
 
-def normalize(q, N, dq, sinceDrop, remDp, remDs, remDeadline, ttl, RL):
+def normalize(q, N, dq, sinceDrop, remDp, remDs, remDeadline, ttl, RL, backDir=0):
     # 원래 값 -> 관측 벡터 24개 (없는 방향은 q = -1로 들어옴)
     q = np.asarray(q, dtype=float)
     link = (q >= 0).astype(float)
@@ -75,6 +77,12 @@ def normalize(q, N, dq, sinceDrop, remDp, remDs, remDeadline, ttl, RL):
     elif mode == 'coarse':  # 힌트 줄인 State: 큐 3단계, 이웃 부하(30 step 전), 링크 유무, 남은 거리, 남은 기한 (TTL 뺌)
         qLv = np.where(q >= RL.qLevelHigh, 1.0, np.where(q >= RL.qLevelLow, 0.5, 0.0)) * link
         obs = np.concatenate([qLv, obs[4:8], obs[16:23]])
+    elif mode == 'coarseBack':   # coarse + 들어온 방향 (backDir 1~4, 0 = 막 생성)
+        qLv = np.where(q >= RL.qLevelHigh, 1.0, np.where(q >= RL.qLevelLow, 0.5, 0.0)) * link
+        back = np.zeros(4)
+        if backDir:
+            back[int(backDir) - 1] = 1.0
+        obs = np.concatenate([qLv, obs[4:8], obs[16:23], back])
     return obs.astype(np.float32)
 
 
@@ -129,7 +137,7 @@ def raw_from_sim(curP, curS, queueLen, G, P, RL, hist=None, t=0):
         if hist is None:
             N[d - 1], dq[d - 1], sinceDrop[d - 1] = Nnow[d - 1], 0.0, float(RL.overflowWindow)
             continue
-        lag = RL.nbrDelay if getattr(RL, 'stateMode', 'full') == 'coarse' else int(G.linkDelay[link])
+        lag = RL.nbrDelay if getattr(RL, 'stateMode', 'full').startswith('coarse') else int(G.linkDelay[link])
         past = hist.queue_at(t - lag)   # 이웃이 보낸 부하 정보는 링크 지연만큼 늦게 도착 (coarse는 30 step 전)
         N[d - 1] = float(np.mean(past[G.outLinks[nextP][nextS]]))
         dq[d - 1] = V - float(hist.queue_at(t - RL.deltaWindow)[link]) if t > RL.deltaWindow else 0.0
@@ -141,6 +149,6 @@ def obs_from_sim(curP, curS, queueLen, G, P, RL, remDeadline, ttl, hist=None, t=
     # 실행용: 신경망 입력과 결정 기록용 원래 값을 이름 붙인 구조로 반환
     q, N, dq, sinceDrop, Lnow, Nnow = raw_from_sim(curP, curS, queueLen, G, P, RL, hist, t)
     remDp, remDs = displacement(G, curP, curS, G.dstSat[0], G.dstSat[1])   # 원형이면 짧은 쪽 방향
-    obs = normalize(q, N, dq, sinceDrop, remDp, remDs, remDeadline, ttl, RL)
+    obs = normalize(q, N, dq, sinceDrop, remDp, remDs, remDeadline, ttl, RL, backDir)
     mask = action_mask(q, P, G, curP, curS, remDeadline, getattr(RL, 'maskMode', 'full'), backDir)
     return RoutingObservation(obs, mask.values, q, Nnow, Lnow, mask.deadlineFallback)
