@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from sim.build_grid import build_grid, displacement
+from sim.topology import flow_limits
 from routing.route_A import route_A
 from routing.route_B import route_B
 from routing.route_C import route_C, STATE as C_STATE
@@ -25,7 +26,7 @@ ROUTE_LABELS = {'routeA': 'A 정적 최단 경로', 'routeB': 'DRA', 'routeC': '
 OPPOSITE = {1: 2, 2: 1, 3: 4, 4: 3}   # 상 <-> 하, 좌 <-> 우
 
 
-def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
+def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim, external_packets=None):
     # 2D Grid ISL 시뮬레이션 1회 실행 (매 step = 1 ms)
     # genRate: 1초마다 생성하는 패킷 수 (일정 간격), epsilon: 무작위 선택 확률 ε
     # recordAnim: True면 애니메이션용 큐/전송 상태 기록
@@ -65,7 +66,42 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
         flowDl, flowTtl = [P.deadline] * numFlows, [P.ttlInit] * numFlows
     flowDl, flowTtl = np.array(flowDl, dtype=np.int64), np.array(flowTtl, dtype=np.int64)
     mainDst = G.dstSat.copy()
-    maxPackets = perFlow * numFlows
+    external = external_packets is not None
+    if external:
+        # Input must be the validated output of load_external_packets.
+        ext = external_packets.sort_values('internal_packet_id').reset_index(drop=True).copy()
+        nExt = len(ext)
+        if not np.array_equal(ext.internal_packet_id.to_numpy(), np.arange(nExt)):
+            raise ValueError('External internal IDs must be contiguous')
+        if not ext.packet_id.is_unique or not ext.packet_id.is_monotonic_increasing:
+            raise ValueError('External original IDs must be unique and ordered')
+        ep = ext.p_zero_based.to_numpy(dtype=np.int64)
+        es = ext.s_zero_based.to_numpy(dtype=np.int64)
+        entry = ext.entry_step.to_numpy(dtype=np.int64)
+        if np.any((ep < 0) | (ep >= P.numPlanes) | (es < 0) | (es >= P.satsPerPlane)):
+            raise ValueError('External source outside grid')
+        if np.any(entry < 1) or np.any(entry > P.simTime + P.maxDrainTime):
+            raise ValueError('External entry outside simulation and drain horizon')
+        if not np.allclose((entry - 1) * P.stepTime, ext.injection_time_s, rtol=0, atol=1e-9):
+            raise ValueError('External step duration mismatch')
+        if np.any(ext.generation_time_s >= P.simTime * P.stepTime) or np.any(ext.packet_size_bytes != P.packetSize):
+            raise ValueError('External duration or packet size mismatch')
+        dest = tuple(map(int, flowDst[0]))
+        limits = {}
+        for src in set(zip(ep.tolist(), es.tolist())):
+            limits[src] = (0, 0) if src == dest else flow_limits(P, G, src, dest)
+            if limits[src] is None:
+                raise ValueError(f'No route from {src} to {dest}')
+        extDl = np.array([limits[p, q][0] for p, q in zip(ep, es)], dtype=np.int64)
+        extTtl = np.array([limits[p, q][1] for p, q in zip(ep, es)], dtype=np.int64)
+        schedule = {}
+        for i in np.lexsort((ext.packet_id.to_numpy(), ext.isl_entry_time_s.to_numpy(), entry)):
+            schedule.setdefault(int(entry[i]), []).append(int(i))
+        maxPackets = nExt + perFlow * (numFlows - 1)
+        lastEntry = int(entry.max()) if nExt else 0
+        ownSeq = 0
+    else:
+        maxPackets = perFlow * numFlows
     bgOn = bool(getattr(P, 'bgEnable', False))
     bgBase = maxPackets                       # 배경 패킷 id는 maxPackets 이상
     bgPool = P.bgPoolSize if bgOn else 0
@@ -100,6 +136,9 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
         raise ValueError(f'P.routeName은 {list(ROUTE_FUNCS)} 중 하나여야 함 (지금: {routeName!r})')
     route = ROUTE_FUNCS[routeName]
     collector = C_STATE.collector if routeName == 'routeC' else None   # 강화학습 경험 연결 장치 (학습 때만)
+
+    if external and (collector is not None or epsilon != 0 or (routeName == "routeC" and C_STATE.explore)):
+        raise ValueError("External packets support evaluation only")
 
     # 노드 기록 (node_log.py). 패킷 id < maxPackets 이면 주 흐름, 이상이면 배경
     nlog = NodeLog(P, G, maxPackets) if getattr(P, 'nodeLogEnable', False) else None
@@ -184,7 +223,33 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
 
         # 4. 패킷 생성
         newIds = np.zeros(0, dtype=np.int64)
-        if t <= P.simTime and numNew(t) > 0:
+        if external:
+            k = numNew(t) if t <= P.simTime else 0
+            fOf = np.repeat(np.arange(1, numFlows), k)
+            ownIds = nExt + (fOf - 1) * perFlow + ownSeq + np.tile(np.arange(k), numFlows - 1)
+            ownSeq += k
+            extIds = np.asarray(schedule.get(t, []), dtype=np.int64)
+            genTime[ownIds] = t
+            ttl[ownIds] = flowTtl[fOf]
+            pktDl[ownIds] = flowDl[fOf]
+            curP[ownIds], curS[ownIds] = flowSrc[fOf, 0], flowSrc[fOf, 1]
+            dstP[ownIds], dstS[ownIds] = flowDst[fOf, 0], flowDst[fOf, 1]
+            genTime[extIds] = t
+            ttl[extIds], pktDl[extIds] = extTtl[extIds], extDl[extIds]
+            curP[extIds], curS[extIds] = ep[extIds], es[extIds]
+            dstP[extIds], dstS[extIds] = dest
+            newIds = np.concatenate([extIds, ownIds])
+            numPackets += len(newIds)
+            backDir[newIds] = 0
+            immediate = (curP[newIds] == dstP[newIds]) & (curS[newIds] == dstS[newIds])
+            done = newIds[immediate]
+            status[done] = 1
+            endTime[done] = t
+            statusCount[0] += len(done)
+            if nlog is not None:
+                nlog.add(4, nlog.node(curP[done], curS[done]))
+            newIds = newIds[~immediate]
+        elif t <= P.simTime and numNew(t) > 0:
             k = numNew(t)
             seq0 = numPackets // numFlows                     # 흐름마다 지금까지 만든 개수 (모든 흐름이 같음)
             fOf = np.repeat(np.arange(numFlows), k)
@@ -257,7 +322,7 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
         for packet_id in toRoute:
             p = int(curP[packet_id])
             s = int(curS[packet_id])
-            if numFlows > 1:   # 라우팅(A, B, C)과 결정 기록은 G.dstSat 기준 -> 이 패킷의 도착 위성으로 바꿔 둠
+            if external or numFlows > 1:   # 라우팅(A, B, C)과 결정 기록은 G.dstSat 기준 -> 이 패킷의 도착 위성으로 바꿔 둠
                 G.dstSat = np.array([dstP[packet_id], dstS[packet_id]])
             nextDir, choiceType, L, N = route(p, s, queueLen, G, P, t=t, remDeadline=pktDl[packet_id] - (t - genTime[packet_id]),
                                               ttl=int(ttl[packet_id]), hops=int(hops[packet_id]), hist=hist,
@@ -329,11 +394,14 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
             animQueue[:, t - 1] = queueLen
             animInFlight[:, t - 1] = np.bincount(onLink[onLink >= 0], minlength=numLinks)
         hist.record(t, queueLen)
-        if t >= P.simTime and numPackets == statusCount.sum():   # 진행 중인 패킷 없음
+        if t >= P.simTime and (not external or t >= lastEntry) and numPackets == statusCount.sum():   # 진행 중인 패킷 없음
             break
 
     if nlog is not None and t % nlog.interval:   # 마지막 기록 이후 남은 구간
         nlog.record(t, queueLen, queueBuf, queueHead, queueMax, genTime, force=True)
+
+    if external and (numPackets != maxPackets or statusCount.sum() != maxPackets):
+        raise RuntimeError("External simulation did not finish all packets within drain horizon")
 
     R = SimpleNamespace()
     R.routeName = routeName
@@ -348,8 +416,17 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
     R.numFlows = numFlows
     R.flows = mainFlows
     R.flowDeadlines = flowDl.tolist()                 # 흐름별 기한 (step)
-    R.packetFlow = np.arange(numPackets) // perFlow   # 패킷이 속한 흐름 번호 (0 = 기존 주 흐름)
-    R.flowSeq = np.arange(numPackets) % perFlow       # 흐름 안 순번 (GSL 원본 ID와 같은 역할)
+    R.packetFlow = np.arange(numPackets) // max(perFlow, 1)   # 패킷이 속한 흐름 번호 (0 = 기존 주 흐름)
+    R.flowSeq = np.arange(numPackets) % max(perFlow, 1)       # 흐름 안 순번 (GSL 원본 ID와 같은 역할)
+    if external:
+        R.packetFlow = np.repeat(np.arange(numFlows), [nExt] + [perFlow] * (numFlows - 1))
+        R.flowSeq = np.concatenate([np.arange(nExt), np.tile(np.arange(perFlow), numFlows - 1)])
+        R.externalPackets = ext
+        R.externalMode = True
+        R.originalPacketId = np.full(numPackets, -1, dtype=np.int64)
+        R.originalPacketId[:nExt] = ext.packet_id.to_numpy(dtype=np.int64)
+        R.packetDeadline = pktDl[:numPackets].copy()
+        R.packetInitialTtl = np.concatenate([extTtl, np.repeat(flowTtl[1:], perFlow)])
     R.decisionLog = decisionLog[:numDecisions, :]
     R.timeline = timeline[:t, :]
     R.grid = G
