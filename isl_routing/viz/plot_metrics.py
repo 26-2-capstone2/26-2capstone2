@@ -73,7 +73,7 @@ def plot_metrics(T, P, pngPath):
 
 
 def run_labels(T):
-    return [f'{ROUTE_LABELS[r][0]} (ε = {e:.1f})' for r, e in zip(T['routeName'], T['epsilon'])]
+    return [f'{ROUTE_LABELS[r]} (ε = {e:.1f})' for r, e in zip(T['routeName'], T['epsilon'])]
 
 
 def style_axes(ax, C):

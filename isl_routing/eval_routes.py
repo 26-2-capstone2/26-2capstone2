@@ -15,6 +15,7 @@
 #   summary.csv   단계 x 라우팅(x C 모델)별 합계 (1분당 연속 손실, 연속 손실 길이 95번째 백분위 포함)
 #   지표는 모두 측정 흐름(흐름 0) 기준. allFlowsOnTimeRate만 다른 GSL 흐름까지 포함한 참고값
 #   per_seed.csv  평가 시드(에피소드)별 결과 -> 짝지은 승률, 최악 에피소드 비교용
+#   loss_runs.csv 손실 구간마다 한 줄 (단계, 라우팅, C 모델, 시드, 길이) -> 연속 손실 길이 분포 그림용 (viz/plot_final.py)
 #   run_info.txt
 #   라우팅별 막대 비교 그림이 필요하면: python viz/plot_eval.py 평가폴더 (자동 저장은 안 함)
 # 최종 성능 목표 판정: python analysis/compare_runs.py 평가폴더
@@ -44,7 +45,7 @@ def loss_runs(Rs):
 
 
 def evaluate(level, route, modelPath=None, numEpisodes=None, cRun=''):
-    # 반환: 합계 한 줄, 평가 시드(에피소드)별 줄 목록
+    # 반환: 합계 한 줄, 평가 시드(에피소드)별 줄 목록, 손실 구간 길이 줄 목록
     P = config_isl()
     if numEpisodes:
         P.numEpisodes = numEpisodes
@@ -71,7 +72,7 @@ def evaluate(level, route, modelPath=None, numEpisodes=None, cRun=''):
     runs = loss_runs(Rs)
     minutes = P.numEpisodes * P.simTime * P.stepTime / 60     # 측정 흐름 하나 기준 1분당
     rate = burst_rate_stats(runs, P.burstMinLen, minutes)
-    perSeed = []
+    perSeed, runRows = [], []
     for e, r in enumerate(Rs):
         main = r.packetFlow == 0                         # 측정 흐름
         st = r.status[main]
@@ -79,8 +80,9 @@ def evaluate(level, route, modelPath=None, numEpisodes=None, cRun=''):
         arr = (st == 1) | (st == 2)                      # 평균 지연은 compute_metrics와 같게 목적지 도착 패킷
         eRate = burst_rate_stats(er, P.burstMinLen, P.simTime * P.stepTime / 60)
         lat = (r.endTime[main] - r.genTime[main])[arr]
+        runRows += [dict(level=level, route=route, cRun=cRun, seed=P.randomSeed + e, length=int(x)) for x in er]
         perSeed.append(dict(level=level, route=route, cRun=cRun, seed=P.randomSeed + e,
-                            onTimeRate=round(float((st == 1).mean()) * 100, 2),
+                            onTimeRate=round(float((st == 1).mean()) * 100, 2), lostPackets=int((st != 1).sum()),
                             burstCount=int((er >= P.burstMinLen).sum()),
                             burstPerMin=round(eRate.burstPerMin, 3),
                             burstLenP95=round(eRate.burstLenP95, 1),
@@ -89,6 +91,7 @@ def evaluate(level, route, modelPath=None, numEpisodes=None, cRun=''):
                             allFlowsOnTimeRate=round(float((r.status == 1).mean()) * 100, 2)))
     return dict(level=level, route=route, cRun=cRun,
                 onTimeRate=round(M.onTimeRate * 100, 2), lossRate=round(M.lossRate * 100, 2),
+                lostPackets=int(sum((r.status[r.packetFlow == 0] != 1).sum() for r in Rs)),   # 기한 내 도착 못 한 측정 흐름 패킷 수
                 burstMinLen=M.burstMinLen, burstCount=M.burstCount,
                 burstPackets=M.burstLossPackets, burstPacketRate=round(M.burstLossRate * 100, 2),
                 burstShareOfLoss=round(M.burstShareOfLoss * 100, 1), avgBurstLen=round(M.avgBurstLen, 2),
@@ -98,7 +101,7 @@ def evaluate(level, route, modelPath=None, numEpisodes=None, cRun=''):
                 avgLatency_ms=round(M.avgLatency_ms, 2),
                 worstEpisodeOnTime=round(min(float((r.status[r.packetFlow == 0] == 1).mean()) for r in Rs) * 100, 1),
                 burstPerMin=round(rate.burstPerMin, 3), burstLenP95=round(rate.burstLenP95, 1),
-                allFlowsOnTimeRate=round(float((R.status == 1).mean()) * 100, 2)), perSeed
+                allFlowsOnTimeRate=round(float((R.status == 1).mean()) * 100, 2)), perSeed, runRows
 
 
 def main():
@@ -123,13 +126,14 @@ def main():
     saveDir = os.path.join(root, base if i == 1 else f'{base}_{i}')
     os.makedirs(saveDir)
 
-    rows, seedRows = [], []
+    rows, seedRows, runRows = [], [], []
     for level in levels:
         for route in routes:
             for k, model in enumerate(models if route == 'routeC' else [None]):
-                row, perSeed = evaluate(level, route, model, numEpisodes, k if route == 'routeC' else '')
+                row, perSeed, runs = evaluate(level, route, model, numEpisodes, k if route == 'routeC' else '')
                 rows.append(row)
                 seedRows += perSeed
+                runRows += runs
                 name = route + (f' #{k}' if route == 'routeC' and len(models) > 1 else '')
                 print(f"{level:6s} {name:14s} 도착률 {row['onTimeRate']:6.2f}%  손실률 {row['lossRate']:5.2f}%  "
                       f"연속 손실 {row['burstPerMin']:.2f}/분  최대 연속 손실 {row['maxConsecLoss']:4d}  평균 지연 {row['avgLatency_ms']} ms")
@@ -142,6 +146,10 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(seedRows[0]))
         w.writeheader()
         w.writerows(seedRows)
+    with open(os.path.join(saveDir, 'loss_runs.csv'), 'w', newline='', encoding='utf-8-sig') as f:
+        w = csv.DictWriter(f, fieldnames=['level', 'route', 'cRun', 'seed', 'length'])
+        w.writeheader()
+        w.writerows(runRows)
     P = config_isl()
     if numEpisodes:
         P.numEpisodes = numEpisodes

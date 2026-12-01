@@ -64,19 +64,19 @@ class ObjectiveTests(unittest.TestCase):
         P = config_isl()
         RL = config_rl(P)
         self.assertEqual([round(burst_reward(k, P, RL), 2) for k in (1, 3, 4, 5, 10, 13, 20)],
-                         [-0.2, -0.2, -0.3, -0.4, -0.9, -1.0, -1.0])
+                         [-0.4, -0.4, -0.6, -0.8, -1.8, -2.0, -2.0])
         results = [1, 4, 4, 1] + [4] * 5 + [1]           # 단발 2개, 연속 5개
         _, RL, collector, rewards = self._run_collector(results, order=list(range(len(results)))[::-1])
         self.assertEqual(collector.numBurstPenalties, 5)
-        for packet_id, expected in [(0, 0.5), (1, -0.1), (2, -0.1), (3, 0.5), (4, -0.2), (5, -0.2), (6, -0.2),
-                                    (7, -0.3), (8, -0.4), (9, 0.5)]:
+        for packet_id, expected in [(0, 1.0), (1, -0.3), (2, -0.3), (3, 1.0), (4, -0.4), (5, -0.4), (6, -0.4),
+                                    (7, -0.6), (8, -0.8), (9, 1.0)]:
             self.assertAlmostEqual(rewards[packet_id], expected, msg=f'패킷 {packet_id}')
 
     def test_burst_at_episode_end_is_judged_at_finish(self):
         _, _, collector, rewards = self._run_collector([1, 4, 4])
         self.assertEqual(collector.numBurstPenalties, 0)
-        self.assertAlmostEqual(rewards[1], -0.1)
-        self.assertAlmostEqual(rewards[2], -0.1)
+        self.assertAlmostEqual(rewards[1], -0.3)
+        self.assertAlmostEqual(rewards[2], -0.3)
 
     def test_success_breaks_burst_even_if_packets_finish_out_of_order(self):
         _, _, collector, _ = self._run_collector([1, 4, 4, 1, 4], order=[2, 1, 4, 3, 0])
@@ -90,7 +90,23 @@ class ObjectiveTests(unittest.TestCase):
         queue = np.zeros(G.numLinks, dtype=int)
         observed = obs_from_sim(1, 0, queue, G, P, RL, 43, 20)
         self.assertEqual(observed.values.shape, (24,))
-        np.testing.assert_array_equal(observed.mask, [0, 1, 1, 1])   # 'link': 없는 방향(상)만 막음
+        np.testing.assert_array_equal(observed.mask, [0, 1, 1, 1])   # 막 생성(들어온 방향 없음): 없는 방향(상)만 막음
+        RL.maskMode = 'noBack'
+        back = obs_from_sim(1, 0, queue, G, P, RL, 43, 20, backDir=3)
+        np.testing.assert_array_equal(back.mask, [0, 1, 0, 1])       # 좌에서 들어옴 -> 좌도 막음
+        RL.stateMode, RL.obsDim, RL.maskMode = 'coarseBack', 19, 'link'   # 들어온 방향을 관측 끝 4칸에 넣음 (마스크는 그대로)
+        cb = obs_from_sim(1, 0, queue, G, P, RL, 43, 20, backDir=3)
+        self.assertEqual(cb.values.shape, (19,))
+        np.testing.assert_array_equal(cb.values[-4:], [0, 0, 1, 0])
+        np.testing.assert_array_equal(cb.mask, [0, 1, 1, 1])
+        np.testing.assert_array_equal(obs_from_sim(1, 0, queue, G, P, RL, 43, 20).values[-4:], [0, 0, 0, 0])   # 막 생성
+        corner = action_mask([-1, 0, -1, -1], P, G, 0, 0, 43, 'noBack', backDir=2)
+        np.testing.assert_array_equal(corner.values, [0, 1, 0, 0])   # 들어온 링크밖에 없으면 열어 둠
+        from rl.rl_state import dist_feature
+        f = [dist_feature(d, RL) for d in (0, 1, 5, 6, 9, 10, -10)]
+        self.assertEqual(f[0], 0.0)
+        self.assertTrue(f[1] < f[2] < f[3] < f[4] < f[5] < 1.0)        # 'log': 5칸 넘어도 한 칸마다 값이 바뀜
+        self.assertAlmostEqual(f[6], -f[5])
         RL.maskMode = 'full'
         observed = obs_from_sim(1, 0, queue, G, P, RL, 43, 20)
         np.testing.assert_array_equal(observed.mask, [0, 1, 0, 1])

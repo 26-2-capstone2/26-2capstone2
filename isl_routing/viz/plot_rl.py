@@ -23,7 +23,7 @@ from viz.viz_colors import use_korean_font, viz_colors
 LEVELS = ['base', 'high', 'severe']
 LEVEL_LABELS = {'base': '기본 (base)', 'high': '높음 (high)', 'severe': '매우 높음 (severe)'}
 ROUTES = ['routeA', 'routeB', 'routeC']
-ROUTE_LABELS = {'routeA': 'A Dijkstra', 'routeB': 'B DRA', 'routeC': 'C 강화학습'}
+from sim.run_isl_sim import ROUTE_LABELS   # 그림에 쓰는 라우팅 이름은 한 곳에서 정함
 
 
 def read_csv(path):
@@ -99,15 +99,15 @@ def plot_route_compare(evalCsvs, C):
     val = {(r['level'], r['route']): r for r in rows}
     routes = [r for r in ROUTES if any((lv, r) in val for lv in LEVELS)]
 
-    metrics = [('maxConsecLoss', '최대 연속 손실 (개)', '{:.0f}', '낮을수록 좋음'),
-               ('burstCount', '연속 손실 횟수 (번)', '{:.0f}', '낮을수록 좋음'),
-               ('runs_ge5', '5개 이상 연속 손실 (번)', '{:.0f}', '낮을수록 좋음'),
-               ('onTimeRate', '기한 내 도착률 (%)', '{:.2f}', '높을수록 좋음')]
+    metrics = [('maxConsecLoss', '최대 연속 손실 (개)', '{:.0f}'),
+               ('burstCount', '연속 손실 횟수 (번)', '{:.0f}'),
+               ('runs_ge5', '5개 이상 연속 손실 (번)', '{:.0f}'),
+               ('onTimeRate', '기한 내 도착률 (%)', '{:.2f}')]
     fig, axes = plt.subplots(2, 2, figsize=(12, 9))
     fig.patch.set_facecolor('white')
     x = np.arange(len(LEVELS))
     width = 0.8 / len(routes)
-    for ax, (key, label, fmt, better) in zip(axes.flat, metrics):
+    for ax, (key, label, fmt) in zip(axes.flat, metrics):
         for i, route in enumerate(routes):
             ys = [float(val[(lv, route)][key]) if (lv, route) in val else np.nan for lv in LEVELS]
             pos = x - 0.4 + width * (i + 0.5)

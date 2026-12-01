@@ -17,7 +17,7 @@ def plot_bursts(Rs, P, pngPath):
     C = viz_colors()
     use_korean_font(C)
     nRun = len(Rs)
-    labels = [f'{ROUTE_LABELS[R.routeName][0]} (ε = {R.epsilon:.1f})' for R in Rs]
+    labels = [f'{ROUTE_LABELS[R.routeName]} (ε = {R.epsilon:.1f})' for R in Rs]
     Bs = [burst_info(R, P) for R in Rs]
     m = Bs[0].minLen
 
