@@ -1,8 +1,8 @@
-
-function R = main_static_integrated_simulation(numPlanes, satsPerPlane, gslPolicy, seed)
+function R = main_static_integrated_simulation(numPlanes, satsPerPlane, gslPolicy, seed, ...
+    islMode, islRoute, bgLevel, evaluationDuration_s, islSeed, islModel)
 % Static GSL - Python ISL integrated simulation
 %
-% Version 1.0
+% Version 2.0
 %
 % Supported constellations:
 %   6 x 11
@@ -10,7 +10,7 @@ function R = main_static_integrated_simulation(numPlanes, satsPerPlane, gslPolic
 %   36 x 36
 %
 % Current GSL policy: DDQN
-% Current ISL mode: MOCK
+% ISL modes: MOCK / REAL
 %
 % No DDQN retraining.
 % Original GSL algorithms and checkpoints are preserved.
@@ -35,6 +35,34 @@ if nargin < 4
     seed = 20282001;
 end
 
+if nargin < 5, islMode = 'MOCK'; end
+if nargin < 6, islRoute = 'routeA'; end
+if nargin < 7, bgLevel = 'off'; end
+if nargin < 8
+    if strcmpi(islMode,'MOCK'), evaluationDuration_s = 600;
+    else, evaluationDuration_s = 10; end
+end
+if nargin < 9, islSeed = 1; end
+if nargin < 10, islModel = ''; end
+islMode = upper(string(islMode));
+islRoute = string(islRoute);
+bgLevel = lower(string(bgLevel));
+islModel = string(islModel);
+assert(isscalar(islMode) && ismember(islMode,["MOCK","REAL"]));
+assert(isscalar(islRoute) && ismember(islRoute,["routeA","routeB","routeC"]));
+assert(isscalar(bgLevel) && ismember(bgLevel,["off","base","high","severe"]));
+assert(isscalar(islModel));
+validateattributes(evaluationDuration_s,{'numeric'},{'scalar','integer','positive','finite'});
+validateattributes(islSeed,{'numeric'},{'scalar','integer','nonnegative','finite'});
+if islMode == "REAL"
+    assert(numPlanes == 6 && satsPerPlane == 11,'REAL supports only 6x11.');
+    assert(evaluationDuration_s <= 10,'REAL supports up to 10 seconds.');
+else
+    assert(evaluationDuration_s == 600,'MOCK preserves 600 seconds.');
+    assert(islRoute == "routeA" && bgLevel == "off" && strlength(islModel)==0, ...
+        'MOCK does not support routing, background or model options.');
+end
+
 validateattributes(numPlanes, ...
     {'numeric'}, {'scalar','integer','positive'});
 
@@ -55,7 +83,7 @@ totalSatellites = numPlanes * satsPerPlane;
 
 fprintf('\n');
 fprintf('========================================\n');
-fprintf(' STATIC GSL - ISL INTEGRATION V1.0\n');
+fprintf(' STATIC GSL - ISL INTEGRATION V2.0\n');
 fprintf('========================================\n');
 
 fprintf('Constellation: %d x %d\n', ...
@@ -64,7 +92,8 @@ fprintf('Constellation: %d x %d\n', ...
 fprintf('Total satellites: %d\n', totalSatellites);
 fprintf('GSL policy: %s\n', gslPolicy);
 fprintf('Evaluation seed: %d\n', seed);
-fprintf('ISL mode: MOCK\n');
+fprintf('ISL mode: %s\n', islMode);
+fprintf('Evaluation duration: %d s\n', evaluationDuration_s);
 
 %% 2. Project paths
 
@@ -78,8 +107,19 @@ moduleDir = fullfile( ...
 integrationDir = fullfile( ...
     projectDir, 'gsl_isl_integration');
 
-scriptFile = fullfile( ...
-    integrationDir, 'mock_isl.py');
+islModelFile = '';
+if islMode == "MOCK"
+    scriptFile = fullfile(integrationDir,'mock_isl.py');
+else
+    scriptFile = fullfile(integrationDir,'real_isl.py');
+    if islRoute == "routeC"
+        assert(strlength(islModel)>0,'Route C requires a model.');
+        islModelFile = fullfile(projectDir,'isl_routing',char(islModel));
+        assert(isfile(islModelFile),'ISL model not found.');
+    else
+        assert(strlength(islModel)==0,'Model is only used for routeC.');
+    end
+end
 
 assert(isfolder(moduleDir));
 assert(isfolder(integrationDir));
@@ -429,9 +469,14 @@ fprintf('Original GSL result comparison: PASS\n');
 
 fprintf('\n[STEP 7/10] Converting GSL packets...\n');
 
-receivedMask = logical(P.received);
+evaluationP = P(P.generationTime_s < evaluationDuration_s,:);
+assert(height(evaluationP) == evaluationDuration_s*C.packetRate_pps);
+receivedMask = logical(evaluationP.received);
+evaluationReceived = sum(receivedMask);
+evaluationLost = height(evaluationP)-evaluationReceived;
+assert(all(logical(evaluationP.lost) == ~receivedMask));
 
-gslPackets = P(receivedMask, { ...
+gslPackets = evaluationP(receivedMask, { ...
     'packetID', ...
     'generationTime_s', ...
     'arrivalTime_s', ...
@@ -440,7 +485,7 @@ gslPackets = P(receivedMask, { ...
     'latency_ms'});
 
 assert(height(gslPackets) == ...
-    M.receivedPackets);
+    evaluationReceived);
 
 assert(numel(unique(gslPackets.packetID)) ...
     == height(gslPackets));
@@ -468,18 +513,16 @@ commonPackets = makeCommonPackets( ...
     numPlanes, ...
     satsPerPlane);
 
-assert(height(commonPackets) == ...
-    M.receivedPackets);
+assert(height(commonPackets) == evaluationReceived);
 
 assert(isequal( ...
     sort(double(commonPackets.packet_id)), ...
     sort(double(gslPackets.packetID))));
 
-assert(height(P) == ...
-    height(commonPackets) + M.lostPackets);
+assert(height(evaluationP) == height(commonPackets) + evaluationLost);
 
 assert(height(commonPackets) > 0, ...
-    'No GSL packets available for this Mock test.');
+    'No GSL packets available for this evaluation.');
 
 uniqueSourceSatellites = ...
     numel(unique(commonPackets.source_sat_id));
@@ -501,6 +544,10 @@ folderName = sprintf( ...
     numPlanes, satsPerPlane, ...
     char(gslPolicy), seed, runID);
 
+if islMode == "REAL"
+    folderName = sprintf('%s_REAL_%s_%s_%ds_seed%d',folderName, ...
+        char(islRoute),char(bgLevel),evaluationDuration_s,islSeed);
+end
 runDir = fullfile( ...
     integrationDir, 'results', folderName);
 
@@ -525,7 +572,7 @@ fprintf('CSV roundtrip: PASS\n');
 
 %% 13. Check Python environment
 
-fprintf('\n[STEP 8/10] Running Python Mock ISL...\n');
+fprintf('\n[STEP 8/10] Running Python ISL...\n');
 
 pythonExe = getenv('GSL_ISL_PYTHON');
 
@@ -554,7 +601,7 @@ assert(status == 0, output);
 
 fprintf('Python environment: PASS\n');
 
-%% 14. Execute Python Mock ISL
+%% 14. Execute Python ISL
 
 command = sprintf( ...
     ['"%s" "%s" --input "%s" --output "%s" ' ...
@@ -566,6 +613,14 @@ command = sprintf( ...
     numPlanes, ...
     satsPerPlane);
 
+if islMode == "REAL"
+    command = sprintf('%s --duration-s %d --route %s --bg-level %s --seed %d', ...
+        command,evaluationDuration_s,char(islRoute),char(bgLevel),islSeed);
+    if islRoute == "routeC"
+        command = sprintf('%s --model "%s"',command,islModelFile);
+    end
+end
+
 islTimer = tic;
 
 [status, output] = system(command);
@@ -575,11 +630,11 @@ islExecutionTime_s = toc(islTimer);
 disp(output);
 
 assert(status == 0, ...
-    'Python Mock ISL execution failed.');
+    'Python ISL execution failed.');
 
 assert(isfile(resultFile));
 
-fprintf('Python Mock ISL execution: PASS\n');
+fprintf('Python ISL execution: PASS\n');
 
 %% 15. Import and validate ISL results
 
@@ -609,47 +664,54 @@ assert(all(ismember( ...
 assertCommonPacketEquality( ...
     commonPackets, islResult(:,columnNames));
 
-assert(all(islResult.isl_delivered == 1));
-
-assert(all(abs( ...
-    islResult.isl_delay_ms - 10) < 1e-9));
-
-expectedExitTime = ...
-    islResult.isl_entry_time_s + 0.010;
-
-assert(all(abs( ...
-    islResult.isl_exit_time_s ...
-    - expectedExitTime) < 1e-9));
-
-expectedTotalDelay = ...
-    (islResult.isl_exit_time_s ...
-    - islResult.generation_time_s) * 1000;
-
-assert(all(abs( ...
-    islResult.total_delay_ms ...
-    - expectedTotalDelay) < 1e-6));
-
-assert(all(string( ...
-    islResult.simulation_mode) == "MOCK"));
-
-assert(all(string( ...
-    islResult.isl_drop_reason) == "NONE"));
-
-fprintf('Packet ID matching: PASS\n');
-fprintf('Original packet integrity: PASS\n');
-fprintf('Mock delivery validation: PASS\n');
-fprintf('ISL delay validation: PASS\n');
-fprintf('Total delay validation: PASS\n');
+assert(all(string(islResult.simulation_mode)==islMode));
+assert(all(ismember(islResult.isl_delivered,[0 1])));
+if islMode == "MOCK"
+    assert(all(islResult.isl_delivered==1));
+    assert(all(abs(islResult.isl_delay_ms-10)<1e-9));
+    assert(all(string(islResult.isl_drop_reason)=="NONE"));
+    arrivedMask = true(height(islResult),1);
+    quantization = zeros(height(islResult),1);
+else
+    st = islResult.isl_status;
+    assert(all(ismember(st,1:5)));
+    assert(all(islResult.isl_delivered == (st==1)));
+    reasons = ["NONE","LATE_AT_DST","LATE_MID","QUEUE_OVERFLOW","TTL_EXPIRED"];
+    assert(all(string(islResult.isl_drop_reason)==reshape(reasons(st),[],1)));
+    arrivedMask = ismember(st,[1 2]);
+    quantization = islResult.quantization_delay_ms;
+    assert(all(isfinite(quantization) & quantization>=-1e-7 & quantization<=1+1e-7));
+    assert(all(abs(quantization-(islResult.isl_injection_time_s- ...
+        islResult.isl_entry_time_s)*1000)<1e-6));
+    assert(all(abs(islResult.isl_injection_time_s*1000- ...
+        round(islResult.isl_injection_time_s*1000))<1e-6));
+    assert(all(abs(islResult.isl_delay_ms(arrivedMask)- ...
+        islResult.isl_engine_delay_ms(arrivedMask)-quantization(arrivedMask))<1e-6));
+    assert(all(isnan(islResult.isl_engine_delay_ms(~arrivedMask))));
+end
+for name = ["isl_delay_ms","isl_exit_time_s","total_delay_ms"]
+    values = islResult.(char(name));
+    assert(all(isfinite(values(arrivedMask))));
+    assert(all(isnan(values(~arrivedMask))));
+end
+assert(all(islResult.isl_delay_ms(arrivedMask)>=-1e-7));
+assert(all(abs(islResult.isl_delay_ms(arrivedMask)- ...
+    (islResult.isl_exit_time_s(arrivedMask)-islResult.isl_entry_time_s(arrivedMask))*1000)<1e-6));
+assert(all(abs(islResult.total_delay_ms(arrivedMask)- ...
+    (islResult.isl_exit_time_s(arrivedMask)-islResult.generation_time_s(arrivedMask))*1000)<1e-6));
+assert(all(abs(islResult.total_delay_ms(arrivedMask)- ...
+    islResult.gsl_delay_ms(arrivedMask)-islResult.isl_delay_ms(arrivedMask))<1e-6));
+fprintf('Packet ID / status / delay validation: PASS\n');
 
 %% 16. Calculate integrated metrics
 
 fprintf('\n[STEP 10/10] Calculating integrated metrics...\n');
 
-generatedPackets = height(P);
+generatedPackets = height(evaluationP);
 
-gslReceivedPackets = M.receivedPackets;
+gslReceivedPackets = evaluationReceived;
 
-gslLostPackets = M.lostPackets;
+gslLostPackets = evaluationLost;
 
 islInputPackets = height(commonPackets);
 
@@ -689,15 +751,16 @@ meanISLDelay_ms = ...
 meanTotalDelay_ms = ...
     mean(islResult.total_delay_ms(deliveredMask));
 
-maxTotalDelay_ms = ...
-    max(islResult.total_delay_ms(deliveredMask));
-
-minTotalDelay_ms = ...
-    min(islResult.total_delay_ms(deliveredMask));
+maxTotalDelay_ms = NaN;
+minTotalDelay_ms = NaN;
+if any(deliveredMask)
+    maxTotalDelay_ms = max(islResult.total_delay_ms(deliveredMask));
+    minTotalDelay_ms = min(islResult.total_delay_ms(deliveredMask));
+end
 
 %% 17. Overall consecutive packet loss
 
-allPacketIDs = double(P.packetID);
+allPacketIDs = double(evaluationP.packetID);
 
 deliveredIDs = double( ...
     islResult.packet_id(deliveredMask));
@@ -737,7 +800,12 @@ assert(sum(overallLoss) == totalLostPackets);
 
 assert(sum(runLengths) == totalLostPackets);
 
-assert(maxOverallLossRun == M.maxConsecutiveLoss);
+gslEdges = diff([false; ~ismember((1:generatedPackets).',double(commonPackets.packet_id)); false]);
+gslRuns = find(gslEdges==-1)-find(gslEdges==1);
+assert(maxOverallLossRun >= max([0;gslRuns]));
+if islMode == "MOCK"
+    assert(maxOverallLossRun == M.maxConsecutiveLoss);
+end
 
 %% 18. Additional burst metrics
 
@@ -774,7 +842,7 @@ packetID = (1:generatedPackets).';
 
 assert(all(found));
 
-orderedP = P(loc,:);
+orderedP = evaluationP(loc,:);
 
 gslReceived = logical(orderedP.received);
 
@@ -862,7 +930,7 @@ lossRuns = table( ...
 summary = table( ...
     string(policyName), ...
     seed, ...
-    string("MOCK"), ...
+    islMode, ...
     numPlanes, ...
     satsPerPlane, ...
     totalSatellites, ...
@@ -934,7 +1002,34 @@ summary = table( ...
     'gslEvaluationTime_s', ...
     'islExecutionTime_s'});
 
+% Additional REAL metrics distinguish physical arrivals from on-time ISL delivery.
+summary.evaluationDuration_s = evaluationDuration_s;
+summary.gslFullDuration_s = C.duration_s;
+summary.islRoute = islRoute;
+summary.bgLevel = bgLevel;
+summary.islSeed = islSeed;
+summary.islModel = string(islModelFile);
+summary.physicalArrivals = sum(arrivedMask);
+summary.meanGSLReceivedDelay_ms = mean(islResult.gsl_delay_ms);
+summary.meanQuantization_ms = mean(quantization);
+summary.meanISLArrivalDelay_ms = mean(islResult.isl_delay_ms(arrivedMask));
+summary.meanE2EArrivalDelay_ms = mean(islResult.total_delay_ms(arrivedMask));
+summary.meanE2EOnTimeDelay_ms = meanTotalDelay_ms;
+summary.gslFullHandovers = sum(env.handovers);
+% Original handovers field refers to full 600-second GSL run.
+[found, inputLoc] = ismember(islResult.packet_id,packetID);
+assert(all(found));
+overallPackets.isl_physical_arrival = false(generatedPackets,1);
+overallPackets.isl_physical_arrival(inputLoc) = arrivedMask;
+overallPackets.isl_arrival_delay_ms = nan(generatedPackets,1);
+overallPackets.isl_arrival_delay_ms(inputLoc) = islResult.isl_delay_ms;
+overallPackets.e2e_arrival_delay_ms = nan(generatedPackets,1);
+overallPackets.e2e_arrival_delay_ms(inputLoc) = islResult.total_delay_ms;
+overallPackets.isl_drop_reason = repmat("NOT_INJECTED",generatedPackets,1);
+overallPackets.isl_drop_reason(inputLoc) = string(islResult.isl_drop_reason);
+
 %% 22. Export all results
+writetable(evaluationP,fullfile(runDir,'gsl_evaluation_packets.csv'));
 
 writetable(P, ...
     fullfile(runDir, 'gsl_all_packets.csv'));
@@ -965,7 +1060,13 @@ writetable(summary, ...
 
 R = struct();
 
-R.simulationMode = "MOCK";
+R.simulationMode = islMode;
+R.islRoute = islRoute;
+R.bgLevel = bgLevel;
+R.islSeed = islSeed;
+R.islModelFile = islModelFile;
+R.evaluationDuration_s = evaluationDuration_s;
+R.gslEvaluationPacketTable = evaluationP;
 
 R.numPlanes = numPlanes;
 R.satsPerPlane = satsPerPlane;
@@ -1014,7 +1115,9 @@ fprintf('========================================\n');
 fprintf(' STATIC INTEGRATION FINAL RESULT\n');
 fprintf('========================================\n');
 
-fprintf('Simulation mode: MOCK\n');
+fprintf('Simulation mode: %s\n',islMode);
+fprintf('Evaluation duration: %d s\n',evaluationDuration_s);
+fprintf('Physical arrivals: %d\n',sum(arrivedMask));
 
 fprintf('Constellation: %d x %d\n', ...
     numPlanes, satsPerPlane);
@@ -1092,7 +1195,7 @@ fprintf('Burst loss packets (>=3): %d\n', ...
 fprintf('Unique ISL source satellites: %d\n', ...
     uniqueSourceSatellites);
 
-fprintf('Handovers: %d\n', sum(env.handovers));
+fprintf('Handovers (full 600 s): %d\n', sum(env.handovers));
 
 fprintf('Training updates before: %d\n', ...
     updateCountBefore);
