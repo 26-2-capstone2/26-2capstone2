@@ -129,7 +129,15 @@ def train(numEpisodes=None, simTime=None, torchSeed=None, levelRatio=None):
 
     recentLoss = []   # 직전 검증 이후 에피소드들의 학습 손실 (검증 기록용)
 
+    oneWayNorm = (RL.normDeadline, RL.normTtl)
+
+    def set_round_trip(on):
+        # 왕복 학습: 학습 에피소드만 왕복 (기한, TTL 정규화도 2배), 검증은 평가와 같은 편도
+        P.roundTrip = on
+        RL.normDeadline, RL.normTtl = [v * (2 if on else 1) for v in oneWayNorm]
+
     def run_validation(evalIndex, episode):
+        set_round_trip(False)
         t0 = time.time()
         rows = validate(agent, RL, P, collector)
         sec = round(time.time() - t0, 1)
@@ -153,6 +161,7 @@ def train(numEpisodes=None, simTime=None, torchSeed=None, levelRatio=None):
         apply_bg_level(P, level)
         G = build_grid(P)
         P.flowZeroRandom = RL.flowZeroRandomTrain   # 학습 때 측정 흐름 ('any': 모든 쌍 중 무작위)
+        set_round_trip(RL.roundTrip)
         sample_hotspots(P, G, seed)
         collector.reset_stats()
         maskFallbackStart = C_STATE.infeasibleMasks

@@ -83,7 +83,13 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
     statusCount = np.zeros(5, dtype=np.int64)
     dstP = np.zeros(total, dtype=np.int64)    # 패킷의 목적지 (주 흐름, 배경 모두)
     dstS = np.zeros(total, dtype=np.int64)
-    bgFree = list(range(total - 1, bgBase - 1, -1))
+    # 왕복 학습 (12/3, P.roundTrip, 학습 에피소드만): 주 흐름 패킷이 목적지에 닿으면 출발 위성으로 다시 돌아와야 끝남
+    #   기한, TTL은 편도의 2배. leg 1 = 가는 중, 2 = 돌아오는 중 (편도면 계속 0)
+    roundTrip = bool(getattr(P, 'roundTrip', False))
+    leg = np.zeros(total, dtype=np.int8)
+    oriP = np.zeros(total, dtype=np.int64)
+    oriS = np.zeros(total, dtype=np.int64)
+    bgFree =list(range(total - 1, bgBase - 1, -1))
     bgStat = dict(generated=0, delivered=0, overflow=0, ttlExpired=0, srcDrop=0)
     if bgOn:
         bgCount = make_bg_schedule(P)
@@ -112,7 +118,7 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
     decisionLog = np.zeros((max(maxPackets, 1) * 12, 24))
     numDecisions = 0
 
-    maxSteps = P.simTime + P.maxDrainTime
+    maxSteps = P.simTime + max(P.maxDrainTime, 2 * P.deadline if roundTrip else 0)
     timeline = np.zeros((maxSteps, 6), dtype=np.int64)   # 누적: 생성, 기한 내 도착, 목적지 기한 초과, 중간 기한 초과, 오버플로, TTL 만료
     if recordAnim:
         animSteps = min(P.animDuration, maxSteps)
@@ -138,8 +144,13 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
         bgArrived = arrived[arrived >= bgBase]
         arrived = arrived[arrived < bgBase]
 
-        # 2. 목적지 확인
-        atDst = (curP[arrived] == dstP[arrived]) & (curS[arrived] == dstS[arrived])
+        # 2. 목적지 확인 (왕복이면 가는 중에 닿은 패킷은 출발 위성으로 목적지를 바꾸고 계속 감)
+        if roundTrip:
+            turn = arrived[(leg[arrived] == 1) & (curP[arrived] == dstP[arrived]) & (curS[arrived] == dstS[arrived])]
+            dstP[turn], dstS[turn] = oriP[turn], oriS[turn]
+            leg[turn] = 2
+            backDir[turn] = 0   # 온 길로 돌아가는 것이 맞는 방향이라 noBack 마스크가 막지 않게
+        atDst =(curP[arrived] == dstP[arrived]) & (curS[arrived] == dstS[arrived])
         age = t - genTime[arrived]
         onTimeIds = arrived[atDst & (age <= pktDl[arrived])]
         status[onTimeIds] = 1
@@ -199,6 +210,12 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
             curS[newIds] = flowSrc[fOf, 1]
             dstP[newIds] = flowDst[fOf, 0]
             dstS[newIds] = flowDst[fOf, 1]
+            if roundTrip:
+                pktDl[newIds] *= 2
+                ttl[newIds] *= 2
+                leg[newIds] = 1
+                oriP[newIds] = flowSrc[fOf, 0]
+                oriS[newIds] = flowSrc[fOf, 1]
 
                 # 4-B. 배경 패킷 생성
         #   흐름 순서대로 빈 id를 받음 (빈 id가 모자라면 뒤쪽 흐름부터 못 만듦 = srcDrop)
@@ -257,8 +274,11 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
         for packet_id in toRoute:
             p = int(curP[packet_id])
             s = int(curS[packet_id])
-            if numFlows > 1:   # 라우팅(A, B, C)과 결정 기록은 G.dstSat 기준 -> 이 패킷의 도착 위성으로 바꿔 둠
+            if numFlows > 1 or roundTrip:   # 라우팅(A, B, C)과 결정 기록은 G.dstSat 기준 -> 이 패킷의 도착 위성으로 바꿔 둠
                 G.dstSat = np.array([dstP[packet_id], dstS[packet_id]])
+            if roundTrip:   # 가는 중이면 돌아올 거리(축마다 칸 수)를 State 남은 거리에 더함 (rl_state.obs_from_sim)
+                G.tripExtra = (np.abs(displacement(G, oriP[packet_id], oriS[packet_id], dstP[packet_id], dstS[packet_id]))
+                               if leg[packet_id] == 1 else None)
             nextDir, choiceType, L, N = route(p, s, queueLen, G, P, t=t, remDeadline=pktDl[packet_id] - (t - genTime[packet_id]),
                                               ttl=int(ttl[packet_id]), hops=int(hops[packet_id]), hist=hist,
                                               backDir=int(backDir[packet_id]))   # 패킷 정보와 링크 기록은 route_C만 씀
@@ -299,6 +319,7 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim):
                 collector.on_decision(int(packet_id), C_STATE.last, qAtLink, enqueued, int(G.linkDelay[link]))
 
         G.dstSat = mainDst
+        G.tripExtra = None
         if nlog is not None:
             nlog.peak(queueLen)   # 라우팅 후 전송 전 (큐가 가장 찬 순간)
 

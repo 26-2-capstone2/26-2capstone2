@@ -38,9 +38,13 @@ def config_rl(P):
     RL.normDist = 5                        # 'clip': 남은 거리 ÷ 5칸, -1~1로 자름 (5칸 이상은 모두 1이라 6x11 세로 10칸에서 왕복 문제)
     RL.normDeadline = P.deadline           # 남은 기한 ÷ 측정 흐름 기한 (6x6: 70)
     RL.normTtl = P.ttlInit                 # 남은 TTL ÷ 20
+    # 왕복 학습 (12/3 팀원 제안, 환경 변수 RL_ROUND_TRIP=1): 학습 에피소드만 목적지를 찍고 출발 위성으로 돌아옴 (sim/run_isl_sim.py)
+    #   작은 격자에서 큰 격자처럼 긴 경로를 겪게 함. 경로가 2배라 학습 중에는 기한, TTL 정규화와 홉 보상 기준, γ, 학습 일정을 2배 망 기준으로 (검증, 평가는 편도 그대로)
+    RL.roundTrip = os.environ.get('RL_ROUND_TRIP', '0') == '1'
+    trip = 2 if RL.roundTrip else 1
 
     # ---- 보상 (rl_reward.py) ----
-    RL.rewardHopScale = P.deadline         # 홉 보상 = -(링크 지연 + 큐 길이 ÷ 링크 용량) ÷ 측정 흐름 기한 (6x6: 70)
+    RL.rewardHopScale = trip * P.deadline      # 홉 보상 = -(링크 지연 + 큐 길이 ÷ 링크 용량) ÷ 측정 흐름 기한 (6x6: 70)
     RL.rewardHopQueue = False              # 홉 보상 = -링크 지연 ÷ 기한 (큐 항목 없음, 7차 기준). True면 이전처럼 큐 항목 포함
     # 12/1 결정: 11/30 보상 v2의 값만 씀, 거리 기반 보상과 왕복 벌점은 뺌 (7차는 도착 +0.5, 단발 -0.1, 연속 -0.2부터 0.1씩 최대 -1.0)
     RL.rewardOnTime = 1.0                  # 기한 내 도착 (끝)
@@ -56,7 +60,7 @@ def config_rl(P):
     RL.lr = 1e-4                           # 학습률 (Adam), SB3 DQN 기본값 (기존 1e-3)        [학습 안정화 계획]
     # 망 크기 비례 기준: 측정 흐름 최소 홉 ÷ 15 (6x11 측정 흐름, 11/27 학습 성공 설정 = 1배). 36x36: 70홉 -> 4.67배
     RL.refHops = 15
-    hopScale = P.maxFlowHops / RL.refHops
+    hopScale = trip * P.maxFlowHops / RL.refHops
     RL.gamma = 0.95 ** (1 / hopScale)      # 할인율 γ: 출발점에서 보이는 도착 보상 0.95^15 = 0.46이 망 크기와 상관없이 같게 (6x11 0.95, 36x36 0.989)
     if os.environ.get('RL_GAMMA'):         # 고정 γ (11/30 여러 격자 섞기 실험용, 기본은 위 비례값)
         RL.gamma = float(os.environ['RL_GAMMA'])
