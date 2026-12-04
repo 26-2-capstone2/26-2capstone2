@@ -149,6 +149,10 @@ def obs_from_sim(curP, curS, queueLen, G, P, RL, remDeadline, ttl, hist=None, t=
     # 실행용: 신경망 입력과 결정 기록용 원래 값을 이름 붙인 구조로 반환
     q, N, dq, sinceDrop, Lnow, Nnow = raw_from_sim(curP, curS, queueLen, G, P, RL, hist, t)
     remDp, remDs = displacement(G, curP, curS, G.dstSat[0], G.dstSat[1])   # 원형이면 짧은 쪽 방향
+    extra = getattr(G, 'tripExtra', None)   # 왕복 학습 가는 중: 전체 남은 경로 = 지금 목적지까지 + 돌아올 거리 (부호는 지금 목적지 방향, 그 축을 다 왔으면 0)
+    if extra is not None:
+        remDp = np.sign(remDp) * (abs(remDp) + extra[0])
+        remDs = np.sign(remDs) * (abs(remDs) + extra[1])
     obs = normalize(q, N, dq, sinceDrop, remDp, remDs, remDeadline, ttl, RL, backDir)
     mask = action_mask(q, P, G, curP, curS, remDeadline, getattr(RL, 'maskMode', 'full'), backDir)
     return RoutingObservation(obs, mask.values, q, Nnow, Lnow, mask.deadlineFallback)
