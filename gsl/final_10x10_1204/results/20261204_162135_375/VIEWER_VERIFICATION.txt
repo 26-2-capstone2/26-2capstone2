@@ -1,0 +1,2 @@
+PASS: independent GitHub-only package opens plots and 9-row table without raw reference files.
+Metadata sizes field aligned to actual 10x10 training (baseConfig/trainingGrid). All online/target weights verified unchanged. No learning or new evaluation.

@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "training_grid": "10x10",
+  "training_episodes": 100,
+  "frozen_evaluation_grids": [
+    "6x11",
+    "20x20",
+    "36x36"
+  ],
+  "evaluation_runs": 30,
+  "unchanged_baseline_runs": 60,
+  "packet_rows": 3240000,
+  "loss_run_threshold": 2,
+  "no_engine_changes": true
+}
