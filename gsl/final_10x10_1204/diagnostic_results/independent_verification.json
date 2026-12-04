@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "hold_episodes": 30,
+  "hold_packets_independently_checked": 1080000,
+  "replayed_DDQN_episodes": 30,
+  "switch_pairs": 4405,
+  "frozen_model_file_unchanged": true,
+  "branch_audit": "PASS: 4405 fork pairs; 5286000 independently reconstructed packet outcomes; exact original-state streak, shared PER/draws, handover interruption, chosen IDs and window metrics."
+}
