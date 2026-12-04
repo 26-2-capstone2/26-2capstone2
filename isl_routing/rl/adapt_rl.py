@@ -11,6 +11,8 @@
 # 적응 설정 (rl/config_rl.py): ε 고정 adaptEps (0.05), 학습률 adaptLr (1e-5), 버퍼는 비어서 시작해 adaptLearnStart만큼 쌓이면 학습
 #   그 밖의 학습 방식(보상, 타깃 신경망, 학습 주기, 측정 흐름을 장거리 쌍 중 무작위로 뽑기)은 학습과 같음
 # 검증: 적응 전(evalIndex 0)과 적응 뒤(evalIndex 1)에 이 격자의 검증 시드(501~503)로 ε 0 평가 -> eval_log.csv (측정 흐름 기준)
+# 왕복 이어 학습 (12/3): RL_ADAPT_ROUND_TRIP=1이면 적응 에피소드 1, 3, 5...는 왕복, 2, 4, 6...은 편도 (같은 격자에서 먼 거리 익히기)
+#   γ, 홉 보상 기준은 원래 모델의 편도 값 그대로 두고 왕복 패킷의 기한, TTL과 그 정규화만 2배. 검증은 편도
 # 저장: 홈 폴더 rl_models/routeC_adapt_<원래 모델 폴더>_to_<격자>_날짜 (같은 날 또 하면 _2, _3)
 #   model_final.pt (적응한 모델), train_log.csv (적응 에피소드별 기록), eval_log.csv, run_info.txt (원래 모델, 학습 격자, 적응 격자)
 import csv
@@ -68,6 +70,12 @@ def adapt(modelPath, numEpisodes=None, levelRatio=None):
     collector = Collector(agent, P, RL, learn=True)
     set_agent(agent, RL, explore=True, collector=collector)
     saveDir = make_adapt_dir(RL, modelPath, P.topologyName)
+    roundTrip = os.environ.get('RL_ADAPT_ROUND_TRIP', '0') == '1'
+    oneWayNorm = (RL.normDeadline, RL.normTtl)
+
+    def set_round_trip(on):
+        P.roundTrip = on
+        RL.normDeadline, RL.normTtl = [v * (2 if on else 1) for v in oneWayNorm]
 
     with open(os.path.join(saveDir, 'run_info.txt'), 'w', encoding='utf-8') as f:
         f.write(f'route_C 적응 ({datetime.now():%Y-%m-%d %H:%M})\n')
@@ -75,7 +83,8 @@ def adapt(modelPath, numEpisodes=None, levelRatio=None):
         f.write(f'원래 학습 격자: {model_grid(modelPath)}\n')
         f.write(f'적응 격자 {P.topologyName} ({P.numPlanes} x {P.satsPerPlane}), 측정 흐름 적응 {RL.flowZeroRandomTrain}, 검증 {P.flowZeroTest} (가장 먼 쌍 {P.srcSat.tolist()} -> {P.dstSat.tolist()})\n')
         f.write(f'적응 에피소드 {numEpisodes}개 x {P.simTime} step, 시드 {RL.adaptSeedStart}부터, 혼잡 단계 {RL.trainLevelWeights}, '
-                f'ε {RL.adaptEps} 고정, 학습률 {RL.adaptLr}, 학습 시작 경험 수 {RL.adaptLearnStart}\n')
+                f'ε {RL.adaptEps} 고정, 학습률 {RL.adaptLr}, 학습 시작 경험 수 {RL.adaptLearnStart}, '
+                f'왕복 번갈아 {"켬 (홀수 에피소드 왕복)" if roundTrip else "끔"}\n')
         f.write(f'검증: 적응 전, 적응 뒤 2번, 검증 시드 {RL.valSeeds}, 단계 {RL.valLevels}, ε 0, 측정 흐름 기준\n')
         f.write(f'기한 {P.deadline}, TTL {P.ttlInit}, 큐 {P.queueMax}, 링크 용량 {P.linkCapacity}, 초당 {P.genRate}개, '
                 f'배경 트래픽 {getattr(P, "bgMode", "hotspot")}\n')
@@ -87,6 +96,7 @@ def adapt(modelPath, numEpisodes=None, levelRatio=None):
 
     def run_validation(index, episode, stage):
         t0 = time.time()
+        set_round_trip(False)
         rows = validate(agent, RL, P, collector)
         with open(evalPath, 'a', newline='', encoding='utf-8-sig') as f:
             w = csv.writer(f)
@@ -99,7 +109,7 @@ def adapt(modelPath, numEpisodes=None, levelRatio=None):
         return rows
 
     logPath = os.path.join(saveDir, 'train_log.csv')
-    cols = ['episode', 'level', 'seed', 'onTimeRate', 'measuredOnTimeRate', 'meanLoss', 'transitions', 'bufferSize', 'seconds']
+    cols = ['episode', 'level', 'seed', 'roundTrip', 'onTimeRate', 'measuredOnTimeRate', 'meanLoss', 'transitions', 'bufferSize', 'seconds']
     with open(logPath, 'w', newline='', encoding='utf-8-sig') as f:
         csv.writer(f).writerow(cols)
 
@@ -115,11 +125,12 @@ def adapt(modelPath, numEpisodes=None, levelRatio=None):
         G = build_grid(P)
         P.flowZeroRandom = RL.flowZeroRandomTrain
         sample_hotspots(P, G, seed)
+        set_round_trip(roundTrip and ep % 2 == 0)
         collector.reset_stats()
         t0 = time.time()
         R = run_isl_sim(P, P.genRate, 0, seed, False)
         collector.finish()
-        row = dict(episode=ep + 1, level=level, seed=seed,
+        row = dict(episode=ep + 1, level=level, seed=seed, roundTrip=int(P.roundTrip),
                    onTimeRate=round(float((R.status == 1).mean()) * 100, 2),
                    measuredOnTimeRate=round(float((R.status[R.packetFlow == 0] == 1).mean()) * 100, 2),
                    meanLoss=round(float(np.mean(collector.losses)), 5) if collector.losses else '',

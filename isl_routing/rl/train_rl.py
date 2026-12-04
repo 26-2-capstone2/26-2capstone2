@@ -102,6 +102,13 @@ def train(numEpisodes=None, simTime=None, torchSeed=None, levelRatio=None):
     numEpisodes = numEpisodes or RL.trainEpisodes
 
     agent = DQNAgent(RL)
+    # 이어 학습 (12/4): RL_RESUME=모델경로, RL_RESUME_EP=그 모델의 에피소드 수 -> 신경망, 타깃, 옵티마이저, 결정 횟수를 불러와 그 다음 에피소드부터 numEpisodes까지
+    #   재생 버퍼는 저장되지 않아 비어서 시작함 -> 학습 시작 경험 수는 적응과 같은 adaptLearnStart로 줄임 (처음부터 학습 기준이면 몇 에피소드를 학습 없이 보냄)
+    resumePath = os.environ.get('RL_RESUME')
+    startEp = int(os.environ.get('RL_RESUME_EP', '0')) if resumePath else 0
+    if resumePath:
+        agent.load(resumePath)
+        RL.learnStart = RL.adaptLearnStart
     collector = Collector(agent, P, RL, learn=True)
     set_agent(agent, RL, explore=True, collector=collector)
     saveDir = make_save_dir(RL, P.topologyName)
@@ -110,6 +117,8 @@ def train(numEpisodes=None, simTime=None, torchSeed=None, levelRatio=None):
         f.write(f'route_C 온라인 DQN 학습 ({datetime.now():%Y-%m-%d %H:%M})\n')
         f.write(f'에피소드 {numEpisodes}개 x {P.simTime} step, 혼잡 단계 {RL.trainLevelMode} {RL.trainLevelWeights if RL.trainLevelMode == "weighted" else RL.trainLevels}, 시드 {RL.trainSeedStart}부터, '
                 f'학습 시드(신경망 초기값) {RL.torchSeed}\n')
+        if resumePath:
+            f.write(f'이어 학습: {os.path.abspath(resumePath)} ({startEp} 에피소드) 다음부터, 버퍼는 비어서 시작, 학습 시작 경험 수 {RL.learnStart}\n')
         f.write(f'검증 평가: {RL.evalEvery} 에피소드마다, 검증 시드 {RL.valSeeds}, 단계 {RL.valLevels}, ε 0\n')
         f.write(f'망 구조 {P.topologyName} ({P.numPlanes} x {P.satsPerPlane}), 흐름 {P.numFlows}개, 측정 흐름 학습 {RL.flowZeroRandomTrain}, 검증 {P.flowZeroTest} (가장 먼 쌍 {P.srcSat.tolist()} -> {P.dstSat.tolist()} x {P.mainFarFrac} 이상)\n')
         f.write(f'기한, TTL: 흐름마다 max(최소 지연 x {P.deadlineScale:.3f}, + {P.deadlineMargin}), max(최소 홉 x {P.ttlScale}, + {P.ttlMargin}) (가장 먼 쌍: {P.deadline}, {P.ttlInit}),큐 {P.queueMax}, 링크 용량 {P.linkCapacity}, 초당 {P.genRate}개, '
@@ -154,8 +163,9 @@ def train(numEpisodes=None, simTime=None, torchSeed=None, levelRatio=None):
 
     levelSeq = train_level_sequence(RL, numEpisodes)
     print(f'저장 폴더: {saveDir}')
-    run_validation(0, 0)   # 학습 전 성능 (T50, T90 계산의 시작점)
-    for ep in range(numEpisodes):
+    if not resumePath:
+        run_validation(0, 0)   # 학습 전 성능 (T50, T90 계산의 시작점)
+    for ep in range(startEp, numEpisodes):
         level = levelSeq[ep]
         seed = RL.trainSeedStart + ep
         apply_bg_level(P, level)

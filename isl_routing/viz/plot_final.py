@@ -112,6 +112,8 @@ def plot_runs(out, draFolder, rlFolder):
             ax.step(x, y, where='post', linewidth=2, label=ROUTE_LABELS[route],
                     color=C.series[1] if route == 'routeB' else C.series[0])
         ax.set_xscale('log'); ax.set_yscale('log')
+        for axis in (ax.xaxis, ax.yaxis):   # 10^-1 지수 표기는 글꼴에 마이너스 기호가 없어 깨짐 -> 1, 0.1처럼 숫자로 씀
+            axis.set_major_formatter(plt.FuncFormatter(lambda v, _: f'{v:g}'))
         ax.set_title(lv, loc='left', color=C.text, fontsize=11)
         ax.set_xlabel('연속 손실 길이 (개)', color=C.text)
         style_axis(ax, C)
