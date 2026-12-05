@@ -1,0 +1,9 @@
+     grid      switchProbes    DDQN_meanPeak_10s    hold_meanPeak_10s    DDQN_shorter    equalPeak    DDQN_longer    DDQN_meanLoss_10s    hold_meanLoss_10s    holdMinusDDQN_loss_1s    DDQN_averted_ge12    DDQN_created_ge12
+    _______    ____________    _________________    _________________    ____________    _________    ___________    _________________    _________________    _____________________    _________________    _________________
+
+    "6x11"         1467             9.4192               20.296              676            711           80              47.213               69.297                 19.619                   391                   5        
+    "20x20"        1366             7.5739               16.448              528            781           57              37.817               56.198                 15.755                   296                   1        
+    "36x36"        1572             7.6215               16.499              587            914           71              38.917                56.94                 15.356                   360                   3        
+
+VIEWER PASS: 7 cached figures, no simulation, no image export.
+
