@@ -14,6 +14,7 @@ function R = main_final_integrated_simulation( ...
 %   show   : Display existing verified E2E results.
 %
 % No additional E2E deadline is introduced.
+% Java-free adapted model path validation.
 
 %% 1. Default input
 
@@ -45,23 +46,14 @@ gridName = sprintf( ...
 p = inputParser;
 
 addParameter(p, 'Mode', 'run');
-
 addParameter(p, 'GSLSeed', 20282001);
-
 addParameter(p, 'ISLSeed', 1);
-
 addParameter(p, 'ModelSeed', 0);
-
 addParameter(p, 'AdaptEpisodes', 5);
-
 addParameter(p, 'RoundTripAdaptation', false);
-
 addParameter(p, 'Background', 'high');
-
 addParameter(p, 'ExistingRunDir', '');
-
 addParameter(p, 'AdaptedModel', '');
-
 addParameter(p, 'ShowPlots', true);
 
 parse(p, varargin{:});
@@ -69,7 +61,6 @@ parse(p, varargin{:});
 O = p.Results;
 
 O.Mode = lower(string(O.Mode));
-
 O.Background = lower(string(O.Background));
 
 assert(isscalar(O.Mode));
@@ -109,7 +100,6 @@ validateattributes( ...
     {'scalar'});
 
 duration_s = 600;
-
 routeName = 'routeC';
 
 %% 3. Resolve project paths
@@ -131,7 +121,6 @@ mergeScript = fullfile( ...
     integrationDir, 'merge_e2e_results.py');
 
 oldPath = path;
-
 oldDir = pwd;
 
 cleanupObject = onCleanup( ...
@@ -145,9 +134,7 @@ assert(isfile(fullfile( ...
     gslDir, 'run_final_gsl.m')));
 
 assert(isfile(adaptScript));
-
 assert(isfile(islScript));
-
 assert(isfile(mergeScript));
 
 totalTimer = tic;
@@ -158,17 +145,11 @@ fprintf('FINAL GSL-ISL INTEGRATED SIMULATION\n');
 fprintf('========================================\n');
 
 fprintf('Grid: %s\n', gridName);
-
 fprintf('Mode: %s\n', char(O.Mode));
-
 fprintf('Duration: %d seconds\n', duration_s);
-
 fprintf('GSL seed: %d\n', O.GSLSeed);
-
 fprintf('ISL seed: %d\n', O.ISLSeed);
-
 fprintf('ISL route: %s\n', routeName);
-
 fprintf('Background: %s\n', char(O.Background));
 
 %% 4. Show existing results
@@ -198,9 +179,7 @@ if O.Mode == "show"
         R = S.R;
 
         assert(R.numPlanes == numPlanes);
-
         assert(R.satsPerPlane == satsPerPlane);
-
         assert(R.gslSeed == O.GSLSeed);
 
         assert(strcmp(R.validation, 'PASS'));
@@ -212,9 +191,7 @@ if O.Mode == "show"
             'Saved MAT / JSON metrics mismatch.');
 
         R.metrics = summary.metrics;
-
         R.summary = summary;
-
         R.outputDir = runDir;
 
     else
@@ -245,35 +222,24 @@ if O.Mode == "show"
         R = struct();
 
         R.grid = gridName;
-
         R.numPlanes = numPlanes;
-
         R.satsPerPlane = satsPerPlane;
-
         R.gslSeed = O.GSLSeed;
-
         R.outputDir = runDir;
-
         R.gsl = GSL;
-
         R.metrics = summary.metrics;
-
         R.summary = summary;
 
     end
 
     R.mode = 'show';
-
     R.validation = 'SAVED_RESULT_PASS';
-
     R.elapsedSeconds = toc(totalTimer);
 
     printFinalResult(R);
 
     if O.ShowPlots
-
         plotFinalResult(R);
-
     end
 
     return;
@@ -344,7 +310,6 @@ commonFile = fullfile( ...
     runDir, 'common_packets.csv');
 
 assert(isfile(gslFile));
-
 assert(isfile(commonFile));
 
 assert(GSL.generatedPackets == 36000, ...
@@ -555,47 +520,26 @@ fprintf('\n[STEP 6/6] Saving final results...\n');
 R = struct();
 
 R.grid = gridName;
-
 R.numPlanes = numPlanes;
-
 R.satsPerPlane = satsPerPlane;
-
 R.mode = char(O.Mode);
-
 R.duration_s = duration_s;
-
 R.route = routeName;
-
 R.background = char(O.Background);
-
 R.gslSeed = O.GSLSeed;
-
 R.islSeed = O.ISLSeed;
-
 R.modelSeed = O.ModelSeed;
-
 R.adaptationEpisodes = O.AdaptEpisodes;
-
 R.roundTripAdaptation = O.RoundTripAdaptation;
-
 R.modelReused = modelReused;
-
 R.modelFile = modelFile;
-
 R.modelMetadata = metadata;
-
 R.gsl = GSL;
-
 R.metrics = M;
-
 R.summary = summary;
-
 R.gslRunDir = runDir;
-
 R.outputDir = executionDir;
-
 R.commonPacketFile = commonFile;
-
 R.islPacketFile = islFile;
 
 R.overallPacketFile = fullfile( ...
@@ -608,17 +552,11 @@ R.overallLossRunsFile = fullfile( ...
     executionDir, 'overall_loss_runs.csv');
 
 R.gslPreparationTime_s = gslElapsed;
-
 R.adaptationPreparationTime_s = adaptElapsed;
-
 R.islExecutionTime_s = islElapsed;
-
 R.mergeExecutionTime_s = mergeElapsed;
-
 R.elapsedSeconds = toc(totalTimer);
-
 R.additionalE2EDeadline = false;
-
 R.validation = 'PASS';
 
 save(fullfile( ...
@@ -629,32 +567,21 @@ save(fullfile( ...
 manifest = struct();
 
 manifest.grid = gridName;
-
 manifest.duration_s = duration_s;
-
 manifest.gsl_seed = O.GSLSeed;
-
 manifest.isl_seed = O.ISLSeed;
-
 manifest.route = routeName;
-
 manifest.background = char(O.Background);
-
 manifest.model_file = modelFile;
-
 manifest.model_seed = O.ModelSeed;
-
 manifest.adaptation_episodes = O.AdaptEpisodes;
 
 manifest.round_trip_adaptation = ...
     O.RoundTripAdaptation;
 
 manifest.model_reused = modelReused;
-
 manifest.gsl_run_dir = runDir;
-
 manifest.output_dir = executionDir;
-
 manifest.validation = 'PASS';
 
 writeJSON( ...
@@ -665,9 +592,7 @@ writeJSON( ...
 printFinalResult(R);
 
 if O.ShowPlots
-
     plotFinalResult(R);
-
 end
 
 fprintf('\n');
@@ -748,6 +673,7 @@ end
 
 %% ====================================================
 % Local function: Validate adapted model metadata
+% Java-free implementation
 % =====================================================
 
 function metadata = validateAdaptedModel( ...
@@ -793,12 +719,23 @@ assert(~logical(metadata.evaluation_round_trip));
 
 assert(~logical(metadata.evaluation_explore));
 
-actualFile = char( ...
-    java.io.File(modelFile).getCanonicalPath());
+% Resolve actual and recorded model paths using
+% MATLAB built-in fileattrib instead of Java.
 
-recordedFile = char( ...
-    java.io.File( ...
-        metadata.adapted_model).getCanonicalPath());
+[actualOK, actualInfo] = fileattrib(modelFile);
+
+assert(actualOK && isscalar(actualInfo), ...
+    'Cannot resolve actual adapted model path.');
+
+[recordedOK, recordedInfo] = fileattrib( ...
+    char(metadata.adapted_model));
+
+assert(recordedOK && isscalar(recordedInfo), ...
+    'Cannot resolve recorded adapted model path.');
+
+actualFile = actualInfo.Name;
+
+recordedFile = recordedInfo.Name;
 
 if ispc
 
@@ -1094,9 +1031,7 @@ end
 function value = metricNumber(value)
 
 if isempty(value)
-
     value = NaN;
-
 end
 
 end
