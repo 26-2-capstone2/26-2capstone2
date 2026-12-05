@@ -1,0 +1,9 @@
+{
+  "validation": "PASS",
+  "packets": 36000,
+  "loss_run_thresholds": [
+    2,
+    3
+  ],
+  "max_loss_run": 341
+}

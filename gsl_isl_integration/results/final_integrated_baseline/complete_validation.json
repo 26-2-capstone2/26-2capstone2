@@ -1,0 +1,15 @@
+{
+  "validation": "PASS",
+  "generated_packets_total": 108000,
+  "grids": [
+    "6x11",
+    "20x20",
+    "36x36"
+  ],
+  "gsl_policy": "MaxSNR_0dB",
+  "isl_route": "routeB",
+  "primary_burst_threshold": 3,
+  "evaluation_repetitions_per_grid": 1,
+  "additional_e2e_deadline": false,
+  "cached_matlab_viewer": "PASS"
+}

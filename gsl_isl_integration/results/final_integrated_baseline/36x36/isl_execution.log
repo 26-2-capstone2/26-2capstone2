@@ -1,0 +1,76 @@
+Compact background schedule: {'num_flows': 836430, 'sim_steps': 600000, 'base_flows': 5040, 'event_flows': 831390, 'dense_bytes': 4014870691440, 'compact_bytes': 3860542384, 'reduction_pct': 99.90384391725912, 'total_generated': 6296182429}
+ISL progress 10000/600000 steps; elapsed 51.0s
+ISL progress 20000/600000 steps; elapsed 102.9s
+ISL progress 30000/600000 steps; elapsed 154.6s
+ISL progress 40000/600000 steps; elapsed 207.1s
+ISL progress 50000/600000 steps; elapsed 259.3s
+ISL progress 60000/600000 steps; elapsed 311.0s
+ISL progress 70000/600000 steps; elapsed 363.4s
+ISL progress 80000/600000 steps; elapsed 415.1s
+ISL progress 90000/600000 steps; elapsed 468.1s
+ISL progress 100000/600000 steps; elapsed 522.1s
+ISL progress 110000/600000 steps; elapsed 574.2s
+ISL progress 120000/600000 steps; elapsed 629.7s
+ISL progress 130000/600000 steps; elapsed 686.2s
+ISL progress 140000/600000 steps; elapsed 776.3s
+ISL progress 150000/600000 steps; elapsed 918.5s
+ISL progress 160000/600000 steps; elapsed 1003.8s
+ISL progress 170000/600000 steps; elapsed 1060.6s
+ISL progress 180000/600000 steps; elapsed 1118.9s
+ISL progress 190000/600000 steps; elapsed 1175.4s
+ISL progress 200000/600000 steps; elapsed 1256.6s
+ISL progress 210000/600000 steps; elapsed 1327.6s
+ISL progress 220000/600000 steps; elapsed 1405.7s
+ISL progress 230000/600000 steps; elapsed 1482.9s
+ISL progress 240000/600000 steps; elapsed 1562.6s
+ISL progress 250000/600000 steps; elapsed 1635.7s
+ISL progress 260000/600000 steps; elapsed 1701.7s
+ISL progress 270000/600000 steps; elapsed 1770.4s
+ISL progress 280000/600000 steps; elapsed 1820.1s
+ISL progress 290000/600000 steps; elapsed 1866.1s
+ISL progress 300000/600000 steps; elapsed 1911.8s
+ISL progress 310000/600000 steps; elapsed 1957.1s
+ISL progress 320000/600000 steps; elapsed 2003.3s
+ISL progress 330000/600000 steps; elapsed 2047.9s
+ISL progress 340000/600000 steps; elapsed 2093.8s
+ISL progress 350000/600000 steps; elapsed 2138.2s
+ISL progress 360000/600000 steps; elapsed 2183.7s
+ISL progress 370000/600000 steps; elapsed 2228.5s
+ISL progress 380000/600000 steps; elapsed 2274.1s
+ISL progress 390000/600000 steps; elapsed 2318.9s
+ISL progress 400000/600000 steps; elapsed 2364.6s
+ISL progress 410000/600000 steps; elapsed 2410.5s
+ISL progress 420000/600000 steps; elapsed 2456.9s
+ISL progress 430000/600000 steps; elapsed 2503.7s
+ISL progress 440000/600000 steps; elapsed 2549.1s
+ISL progress 450000/600000 steps; elapsed 2594.4s
+ISL progress 460000/600000 steps; elapsed 2639.1s
+ISL progress 470000/600000 steps; elapsed 2685.7s
+ISL progress 480000/600000 steps; elapsed 2731.7s
+ISL progress 490000/600000 steps; elapsed 2776.7s
+ISL progress 500000/600000 steps; elapsed 2820.8s
+ISL progress 510000/600000 steps; elapsed 2866.6s
+ISL progress 520000/600000 steps; elapsed 2912.2s
+ISL progress 530000/600000 steps; elapsed 2956.0s
+ISL progress 540000/600000 steps; elapsed 3001.4s
+ISL progress 550000/600000 steps; elapsed 3047.3s
+ISL progress 560000/600000 steps; elapsed 3093.3s
+ISL progress 570000/600000 steps; elapsed 3138.0s
+ISL progress 580000/600000 steps; elapsed 3182.8s
+ISL progress 590000/600000 steps; elapsed 3228.4s
+ISL progress 600000/600000 steps; elapsed 3273.4s
+===== REAL ISL RESULT =====
+Topology: grid:36x36 Destination: (35, 35)
+Route: routeB Background: high Seed: 1
+Flows: [((0, 0), (35, 35)), ((5, 4), (35, 30)), ((24, 32), (7, 3)), ((33, 32), (3, 22))]
+Flow counts: [33916 36000 36000 36000]
+Input packets: 33916 Output packets: 33916
+On-time packets: 10963
+Physical arrivals: 11010
+Status counts: {1: 10963, 2: 47, 3: 73, 4: 22833, 5: 0}
+ISL PLR (%): 67.67602311593348
+Mean engine latency (ms): 317.00236148955497
+Mean ISL latency incl. quantization (ms): 317.60510248770805
+Max consecutive ISL loss: 323
+Packet ID / injection / delay validation: PASS
+Output: C:\Users\succe\Documents\Codex\2026-10-02\1-satellitescenario-starlink-like-constellation-ground\work\gsl-isl-baseline-1206\repo\gsl_isl_integration\results\final_integrated_baseline\36x36\isl_packets.csv
