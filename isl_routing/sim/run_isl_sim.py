@@ -1,6 +1,8 @@
 # 시뮬레이션 1회 실행 - 매 step(1 ms) 도착→확인→생성→라우팅→전송을 반복하고 결정 기록을 남김
 #
 import math
+import os
+import time
 import warnings
 from types import SimpleNamespace
 
@@ -172,8 +174,12 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim, external_packets=No
 
     numPackets = 0
     t = 0
+    progress_enabled = os.environ.get("GSL_ISL_PROGRESS") == "1"
+    progress_start = time.perf_counter()
     while True:
         t += 1
+        if progress_enabled and t % 10000 == 0:
+            print(f"ISL progress {t}/{P.simTime} steps; elapsed {time.perf_counter()-progress_start:.1f}s", flush=True)
         if t > maxSteps:
             warnings.warn('maxDrainTime 안에 모든 패킷이 끝나지 않음')
             t = maxSteps
