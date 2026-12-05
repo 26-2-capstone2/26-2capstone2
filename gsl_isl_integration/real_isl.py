@@ -128,6 +128,7 @@ def run_real_isl(
     P.randomSeed = seed
     P.bgScenarioSeed = seed
     P.nodeLogEnable = False
+    P.bgScheduleMode = "compact"
     P.bgEnable = bg_level != 'off'
 
     if P.bgEnable:

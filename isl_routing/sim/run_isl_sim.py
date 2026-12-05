@@ -128,7 +128,13 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim, external_packets=No
     bgFree =list(range(total - 1, bgBase - 1, -1))
     bgStat = dict(generated=0, delivered=0, overflow=0, ttlExpired=0, srcDrop=0)
     if bgOn:
-        bgCount = make_bg_schedule(P)
+        compactBg = (getattr(P, "bgScheduleMode", "dense") == "compact" and getattr(P, "bgMode", "hotspot") == "event")
+        if compactBg:
+            from sim.bg_event_compact import make_compact_event_schedule
+            bgCount = make_compact_event_schedule(P)
+            print("Compact background schedule:", bgCount.memory_report(), flush=True)
+        else:
+            bgCount = make_bg_schedule(P)
         bgFlowSP = np.array([f[0][0] for f in P.bgFlows], dtype=np.int64)   # 흐름별 출발, 도착 위성 (배열로 한꺼번에 생성)
         bgFlowSS = np.array([f[0][1] for f in P.bgFlows], dtype=np.int64)
         bgFlowDP = np.array([f[1][0] for f in P.bgFlows], dtype=np.int64)
@@ -286,9 +292,13 @@ def run_isl_sim(P, genRate, epsilon, randomSeed, recordAnim, external_packets=No
         #   흐름 순서대로 빈 id를 받음 (빈 id가 모자라면 뒤쪽 흐름부터 못 만듦 = srcDrop)
         bgNew = []
         if bgOn and t <= P.simTime:
-            flows = np.flatnonzero(bgCount[:, t])
+            if compactBg:
+                flows, counts = bgCount.packets_at(t)
+            else:
+                flows = np.flatnonzero(bgCount[:, t])
+                counts = bgCount[flows, t]
             if len(flows):
-                perPkt = np.repeat(flows, bgCount[flows, t])   # 패킷마다 어느 흐름인지
+                perPkt = np.repeat(flows, counts)   # 패킷마다 어느 흐름인지
                 k = min(len(perPkt), len(bgFree))
                 bgStat['generated'] += len(perPkt)
                 bgStat['srcDrop'] += len(perPkt) - k
