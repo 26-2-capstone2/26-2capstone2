@@ -69,9 +69,9 @@ def run_real_isl(
             'Supported grids: 6x11, 20x20, 36x36'
         )
 
-    if not np.isfinite(duration_s) or not 0 < duration_s <= 10:
+    if not np.isfinite(duration_s) or not 0 < duration_s <= 600:
         raise ValueError(
-            'Duration must be in (0, 10] seconds'
+            'Duration must be in (0, 600] seconds'
         )
 
     if route not in ('routeA', 'routeB', 'routeC'):
