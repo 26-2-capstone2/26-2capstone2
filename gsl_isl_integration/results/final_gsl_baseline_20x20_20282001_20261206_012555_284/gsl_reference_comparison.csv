@@ -1,0 +1,13 @@
+metric,original,restored,difference,passed
+Generated packets,36000,36000,0,1
+Received packets,33868,33868,0,1
+Lost packets,2132,2132,0,1
+Packet loss ratio (%),5.92222222222222,5.92222222222222,2.66453525910038e-15,1
+On-time delivery (%),94.0777777777778,94.0777777777778,1.4210854715202e-14,1
+Mean burst length >=2,5.38081395348837,5.38081395348837,1.77635683940025e-15,1
+Burst count >=2,344,344,0,1
+Maximum consecutive loss,33,33,0,1
+Handovers,241,241,0,1
+PHY loss,686,686,0,1
+Handover loss,1446,1446,0,1
+Outage loss,0,0,0,1

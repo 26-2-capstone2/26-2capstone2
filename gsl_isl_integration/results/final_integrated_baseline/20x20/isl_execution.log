@@ -1,0 +1,76 @@
+Compact background schedule: {'num_flows': 247707, 'sim_steps': 600000, 'base_flows': 1520, 'event_flows': 246187, 'dense_bytes': 1188995581656, 'compact_bytes': 1156412334, 'reduction_pct': 99.90274040107117, 'total_generated': 1879401848}
+ISL progress 10000/600000 steps; elapsed 34.1s
+ISL progress 20000/600000 steps; elapsed 70.2s
+ISL progress 30000/600000 steps; elapsed 110.5s
+ISL progress 40000/600000 steps; elapsed 150.8s
+ISL progress 50000/600000 steps; elapsed 197.6s
+ISL progress 60000/600000 steps; elapsed 234.9s
+ISL progress 70000/600000 steps; elapsed 260.0s
+ISL progress 80000/600000 steps; elapsed 288.6s
+ISL progress 90000/600000 steps; elapsed 313.7s
+ISL progress 100000/600000 steps; elapsed 333.2s
+ISL progress 110000/600000 steps; elapsed 352.2s
+ISL progress 120000/600000 steps; elapsed 376.9s
+ISL progress 130000/600000 steps; elapsed 414.8s
+ISL progress 140000/600000 steps; elapsed 455.3s
+ISL progress 150000/600000 steps; elapsed 495.5s
+ISL progress 160000/600000 steps; elapsed 527.9s
+ISL progress 170000/600000 steps; elapsed 568.2s
+ISL progress 180000/600000 steps; elapsed 607.4s
+ISL progress 190000/600000 steps; elapsed 655.1s
+ISL progress 200000/600000 steps; elapsed 702.2s
+ISL progress 210000/600000 steps; elapsed 745.9s
+ISL progress 220000/600000 steps; elapsed 790.9s
+ISL progress 230000/600000 steps; elapsed 839.7s
+ISL progress 240000/600000 steps; elapsed 881.4s
+ISL progress 250000/600000 steps; elapsed 915.7s
+ISL progress 260000/600000 steps; elapsed 965.5s
+ISL progress 270000/600000 steps; elapsed 1002.1s
+ISL progress 280000/600000 steps; elapsed 1044.1s
+ISL progress 290000/600000 steps; elapsed 1088.7s
+ISL progress 300000/600000 steps; elapsed 1130.2s
+ISL progress 310000/600000 steps; elapsed 1168.5s
+ISL progress 320000/600000 steps; elapsed 1214.8s
+ISL progress 330000/600000 steps; elapsed 1263.3s
+ISL progress 340000/600000 steps; elapsed 1301.5s
+ISL progress 350000/600000 steps; elapsed 1343.9s
+ISL progress 360000/600000 steps; elapsed 1387.2s
+ISL progress 370000/600000 steps; elapsed 1429.2s
+ISL progress 380000/600000 steps; elapsed 1471.9s
+ISL progress 390000/600000 steps; elapsed 1513.9s
+ISL progress 400000/600000 steps; elapsed 1557.1s
+ISL progress 410000/600000 steps; elapsed 1599.7s
+ISL progress 420000/600000 steps; elapsed 1623.7s
+ISL progress 430000/600000 steps; elapsed 1640.9s
+ISL progress 440000/600000 steps; elapsed 1674.4s
+ISL progress 450000/600000 steps; elapsed 1717.3s
+ISL progress 460000/600000 steps; elapsed 1755.9s
+ISL progress 470000/600000 steps; elapsed 1794.0s
+ISL progress 480000/600000 steps; elapsed 1830.7s
+ISL progress 490000/600000 steps; elapsed 1868.2s
+ISL progress 500000/600000 steps; elapsed 1925.5s
+ISL progress 510000/600000 steps; elapsed 1974.3s
+ISL progress 520000/600000 steps; elapsed 2016.4s
+ISL progress 530000/600000 steps; elapsed 2061.6s
+ISL progress 540000/600000 steps; elapsed 2105.6s
+ISL progress 550000/600000 steps; elapsed 2150.2s
+ISL progress 560000/600000 steps; elapsed 2193.0s
+ISL progress 570000/600000 steps; elapsed 2215.8s
+ISL progress 580000/600000 steps; elapsed 2233.5s
+ISL progress 590000/600000 steps; elapsed 2250.1s
+ISL progress 600000/600000 steps; elapsed 2267.4s
+===== REAL ISL RESULT =====
+Topology: grid:20x20 Destination: (19, 19)
+Route: routeB Background: high Seed: 1
+Flows: [((0, 0), (19, 19)), ((9, 1), (19, 18)), ((5, 18), (18, 0)), ((6, 16), (16, 7))]
+Flow counts: [33868 36000 36000 36000]
+Input packets: 33868 Output packets: 33868
+On-time packets: 17516
+Physical arrivals: 17649
+Status counts: {1: 17516, 2: 133, 3: 346, 4: 15873, 5: 0}
+ISL PLR (%): 48.28156371796386
+Mean engine latency (ms): 169.0721287325061
+Mean ISL latency incl. quantization (ms): 169.67967823264283
+Max consecutive ISL loss: 225
+Packet ID / injection / delay validation: PASS
+Output: C:\Users\succe\Documents\Codex\2026-10-02\1-satellitescenario-starlink-like-constellation-ground\work\gsl-isl-baseline-1206\repo\gsl_isl_integration\results\final_integrated_baseline\20x20\isl_packets.csv
