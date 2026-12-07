@@ -1,0 +1,51 @@
+{
+  "definition": {
+    "success": "GSL received and ISL on-time delivery",
+    "additional_e2e_deadline": false,
+    "success_delay": "GSL delay + ISL delay",
+    "physical_arrival_statuses": [
+      1,
+      2
+    ],
+    "loss_run_order": "Original generated packet ID"
+  },
+  "input_files": {
+    "gsl": "C:\\Users\\succe\\Documents\\Codex\\2026-10-02\\1-satellitescenario-starlink-like-constellation-ground\\work\\gsl-isl-baseline-1206\\repo\\gsl_isl_integration\\results\\final_gsl_baseline_20x20_20282001_20261206_012555_284\\gsl_all_packets.csv",
+    "common": "C:\\Users\\succe\\Documents\\Codex\\2026-10-02\\1-satellitescenario-starlink-like-constellation-ground\\work\\gsl-isl-baseline-1206\\repo\\gsl_isl_integration\\results\\final_gsl_baseline_20x20_20282001_20261206_012555_284\\common_packets.csv",
+    "isl": "C:\\Users\\succe\\Documents\\Codex\\2026-10-02\\1-satellitescenario-starlink-like-constellation-ground\\work\\gsl-isl-baseline-1206\\repo\\gsl_isl_integration\\results\\final_integrated_baseline\\20x20\\isl_packets.csv"
+  },
+  "metrics": {
+    "generated_packets": 36000,
+    "gsl_received_packets": 33868,
+    "gsl_lost_packets": 2132,
+    "gsl_plr_pct": 5.9222222222222225,
+    "gsl_on_time_packets": 33868,
+    "gsl_late_received_packets": 0,
+    "isl_input_packets": 33868,
+    "isl_on_time_packets": 17516,
+    "isl_physical_arrivals": 17649,
+    "isl_lost_packets": 16352,
+    "isl_plr_pct": 48.28156371796386,
+    "isl_late_arrivals": 133,
+    "isl_intermediate_deadline_losses": 346,
+    "isl_overflow_losses": 15873,
+    "isl_ttl_losses": 0,
+    "e2e_delivered_packets": 17516,
+    "e2e_lost_packets": 18484,
+    "e2e_delivery_rate_pct": 48.65555555555556,
+    "e2e_plr_pct": 51.34444444444444,
+    "mean_gsl_received_delay_ms": 3.823077678764018,
+    "mean_isl_physical_delay_ms": 169.67967823264283,
+    "mean_gsl_success_delay_ms": 3.8134578136201776,
+    "mean_isl_success_delay_ms": 169.1694720791077,
+    "mean_e2e_success_delay_ms": 172.98292989267551,
+    "mean_e2e_physical_delay_ms": 173.4941356450852,
+    "e2e_loss_run_count": 2474,
+    "e2e_max_consecutive_loss": 278,
+    "e2e_burst_count_ge2": 1579,
+    "e2e_mean_burst_ge2": 11.1393286890437,
+    "e2e_burst_count_ge3": 1165,
+    "e2e_mean_burst_ge3": 14.387124463519314
+  },
+  "validation": "PASS"
+}

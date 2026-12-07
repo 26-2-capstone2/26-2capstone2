@@ -1,0 +1,23 @@
+Current additional 60 pps baseline run; verified by verify_session.
+===== GSL UDP SESSION RESULT =====
+Simulation Duration: 600 s
+Packet Size: 160 Bytes
+Packet Rate: 60 packets/s
+Generated Packets: 36000
+Received Packets: N/A
+Lost Packets: N/A
+Overall Packet Loss Ratio: N/A
+PHY Loss Packets: N/A
+Handover Loss Packets: 60
+Outage Loss Packets: 0
+Total Handovers: 10
+Total Outage Duration: 0 s
+Average Received Packets/s: N/A
+Unresolved PHY Packets: 35940
+Confirmed Lost Packets: 60
+Confirmed Loss Lower Bound: 0.166667 %
+PHY source: JPL IPN 42-184 Figure 14: QPSK AR4JA r=1/2 k=1024
+Noise bandwidth: N/A Hz; information rate: N/A bit/s
+100 ms interruptions are applied only to actual serving handovers.
+N/A means unresolved PHY; it does not mean zero loss.
+==================================

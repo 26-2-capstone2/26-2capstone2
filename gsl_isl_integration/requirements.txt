@@ -1,0 +1,15 @@
+# GSL-ISL Final Integrated Simulation
+# Validated with Python 3.13.12
+#
+# Tested core package versions:
+# numpy 2.2.6
+# pandas 2.2.3
+# torch 2.9.0+cpu
+#
+# Include the original ISL dependencies.
+-r ../isl_routing/requirements.txt
+
+# Validated integration dependencies.
+numpy==2.2.6
+pandas==2.2.3
+torch==2.9.0

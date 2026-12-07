@@ -1,0 +1,4 @@
+Unit-test messages from successful verify_session; see validation_udp_session.log for full execution.
+PASS: actual JPL lookup; B/Rb units; no extrapolation; 2-codeword PER.
+PASS: continuous IDs; exclusive PHY/HO/outage causes; strict hysteresis; 100ms half-open boundaries.
+PASS: RNG isolation; rolling window oracle; unknown PHY stays N/A.

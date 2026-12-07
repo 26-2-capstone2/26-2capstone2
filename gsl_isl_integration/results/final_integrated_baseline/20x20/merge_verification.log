@@ -1,0 +1,52 @@
+============================================================
+GSL-ISL END-TO-END RESULT INTEGRATION
+============================================================
+[1/8] CSV loading: PASS
+  GSL packets: 36000
+  Common packets: 33868
+  ISL packets: 33868
+[2/8] Required columns: PASS
+[3/8] Packet ID and accounting: PASS
+[4/8] GSL-ISL interface: PASS
+[5/8] Delay consistency: PASS
+[6/8] Complete E2E packet merge: PASS
+[7/8] E2E metrics and loss runs: PASS
+[8/8] Result file export: PASS
+
+============================================================
+FINAL E2E METRICS
+============================================================
+generated_packets: 36000
+gsl_received_packets: 33868
+gsl_lost_packets: 2132
+gsl_plr_pct: 5.92222222
+gsl_on_time_packets: 33868
+gsl_late_received_packets: 0
+isl_input_packets: 33868
+isl_on_time_packets: 17516
+isl_physical_arrivals: 17649
+isl_lost_packets: 16352
+isl_plr_pct: 48.28156372
+isl_late_arrivals: 133
+isl_intermediate_deadline_losses: 346
+isl_overflow_losses: 15873
+isl_ttl_losses: 0
+e2e_delivered_packets: 17516
+e2e_lost_packets: 18484
+e2e_delivery_rate_pct: 48.65555556
+e2e_plr_pct: 51.34444444
+mean_gsl_received_delay_ms: 3.82307768
+mean_isl_physical_delay_ms: 169.67967823
+mean_gsl_success_delay_ms: 3.81345781
+mean_isl_success_delay_ms: 169.16947208
+mean_e2e_success_delay_ms: 172.98292989
+mean_e2e_physical_delay_ms: 173.49413565
+e2e_loss_run_count: 2474
+e2e_max_consecutive_loss: 278
+e2e_burst_count_ge2: 1579
+e2e_mean_burst_ge2: 11.13932869
+e2e_burst_count_ge3: 1165
+e2e_mean_burst_ge3: 14.38712446
+
+Output directory: C:\Users\succe\Documents\Codex\2026-10-02\1-satellitescenario-starlink-like-constellation-ground\work\gsl-isl-baseline-1206\repo\gsl_isl_integration\results\final_integrated_baseline\20x20
+FINAL E2E VERIFICATION: PASS

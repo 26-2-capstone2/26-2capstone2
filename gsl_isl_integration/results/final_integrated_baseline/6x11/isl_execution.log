@@ -1,0 +1,76 @@
+Compact background schedule: {'num_flows': 37628, 'sim_steps': 600000, 'base_flows': 230, 'event_flows': 37398, 'dense_bytes': 180614701024, 'compact_bytes': 176976600, 'reduction_pct': 99.90201428842911, 'total_generated': 289976528}
+ISL progress 10000/600000 steps; elapsed 4.0s
+ISL progress 20000/600000 steps; elapsed 7.9s
+ISL progress 30000/600000 steps; elapsed 12.2s
+ISL progress 40000/600000 steps; elapsed 16.8s
+ISL progress 50000/600000 steps; elapsed 21.0s
+ISL progress 60000/600000 steps; elapsed 24.8s
+ISL progress 70000/600000 steps; elapsed 28.9s
+ISL progress 80000/600000 steps; elapsed 33.4s
+ISL progress 90000/600000 steps; elapsed 37.5s
+ISL progress 100000/600000 steps; elapsed 41.9s
+ISL progress 110000/600000 steps; elapsed 45.8s
+ISL progress 120000/600000 steps; elapsed 50.6s
+ISL progress 130000/600000 steps; elapsed 55.4s
+ISL progress 140000/600000 steps; elapsed 60.3s
+ISL progress 150000/600000 steps; elapsed 64.5s
+ISL progress 160000/600000 steps; elapsed 68.6s
+ISL progress 170000/600000 steps; elapsed 72.7s
+ISL progress 180000/600000 steps; elapsed 77.2s
+ISL progress 190000/600000 steps; elapsed 81.1s
+ISL progress 200000/600000 steps; elapsed 85.7s
+ISL progress 210000/600000 steps; elapsed 90.2s
+ISL progress 220000/600000 steps; elapsed 94.4s
+ISL progress 230000/600000 steps; elapsed 98.6s
+ISL progress 240000/600000 steps; elapsed 103.2s
+ISL progress 250000/600000 steps; elapsed 107.3s
+ISL progress 260000/600000 steps; elapsed 113.1s
+ISL progress 270000/600000 steps; elapsed 117.5s
+ISL progress 280000/600000 steps; elapsed 121.9s
+ISL progress 290000/600000 steps; elapsed 126.2s
+ISL progress 300000/600000 steps; elapsed 130.6s
+ISL progress 310000/600000 steps; elapsed 135.5s
+ISL progress 320000/600000 steps; elapsed 141.5s
+ISL progress 330000/600000 steps; elapsed 146.4s
+ISL progress 340000/600000 steps; elapsed 156.9s
+ISL progress 350000/600000 steps; elapsed 167.4s
+ISL progress 360000/600000 steps; elapsed 179.1s
+ISL progress 370000/600000 steps; elapsed 190.9s
+ISL progress 380000/600000 steps; elapsed 202.1s
+ISL progress 390000/600000 steps; elapsed 207.1s
+ISL progress 400000/600000 steps; elapsed 211.7s
+ISL progress 410000/600000 steps; elapsed 218.8s
+ISL progress 420000/600000 steps; elapsed 228.3s
+ISL progress 430000/600000 steps; elapsed 239.1s
+ISL progress 440000/600000 steps; elapsed 250.3s
+ISL progress 450000/600000 steps; elapsed 260.7s
+ISL progress 460000/600000 steps; elapsed 272.5s
+ISL progress 470000/600000 steps; elapsed 283.3s
+ISL progress 480000/600000 steps; elapsed 294.8s
+ISL progress 490000/600000 steps; elapsed 307.5s
+ISL progress 500000/600000 steps; elapsed 319.5s
+ISL progress 510000/600000 steps; elapsed 331.3s
+ISL progress 520000/600000 steps; elapsed 344.6s
+ISL progress 530000/600000 steps; elapsed 358.7s
+ISL progress 540000/600000 steps; elapsed 370.6s
+ISL progress 550000/600000 steps; elapsed 380.6s
+ISL progress 560000/600000 steps; elapsed 391.3s
+ISL progress 570000/600000 steps; elapsed 407.1s
+ISL progress 580000/600000 steps; elapsed 419.6s
+ISL progress 590000/600000 steps; elapsed 432.5s
+ISL progress 600000/600000 steps; elapsed 445.0s
+===== REAL ISL RESULT =====
+Topology: iridium Destination: (5, 10)
+Route: routeB Background: high Seed: 1
+Flows: [((0, 0), (5, 10)), ((4, 1), (2, 9)), ((1, 1), (4, 10)), ((1, 2), (2, 7))]
+Flow counts: [33330 36000 36000 36000]
+Input packets: 33330 Output packets: 33330
+On-time packets: 21296
+Physical arrivals: 22538
+Status counts: {1: 21296, 2: 1242, 3: 1301, 4: 9491, 5: 0}
+ISL PLR (%): 36.1056105610561
+Mean engine latency (ms): 82.70103824651699
+Mean ISL latency incl. quantization (ms): 83.28744475143097
+Max consecutive ISL loss: 290
+Packet ID / injection / delay validation: PASS
+Output: C:\Users\succe\Documents\Codex\2026-10-02\1-satellitescenario-starlink-like-constellation-ground\work\gsl-isl-baseline-1206\repo\gsl_isl_integration\results\final_integrated_baseline\6x11\isl_packets.csv

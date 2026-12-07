@@ -1,0 +1,17 @@
+{
+  "grid": "6x11",
+  "gsl_policy": "MaxSNR_0dB",
+  "isl_route": "routeB",
+  "duration_s": 600,
+  "gsl_seed": 20282001,
+  "isl_seed": 1,
+  "background": "high",
+  "training": false,
+  "gsl_run_dir": "C:\\Users\\succe\\Documents\\Codex\\2026-10-02\\1-satellitescenario-starlink-like-constellation-ground\\work\\gsl-isl-baseline-1206\\repo\\gsl_isl_integration\\results\\final_gsl_baseline_6x11_20282001_20261206_012549_943",
+  "isl_elapsed_s": 458.4663834000239,
+  "source_commit": "a30500597bfc77fa20ffd9c613e1bb7abbeb3b08",
+  "pilot": false,
+  "primary_burst_threshold": 3,
+  "additional_e2e_deadline": false,
+  "validation": "PASS"
+}
